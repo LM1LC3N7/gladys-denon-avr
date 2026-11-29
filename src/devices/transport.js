@@ -16,6 +16,10 @@
 //   - Telnet up, HEOS answering but no player at this IP
 //                                     -> local, degraded ("Speak on a speaker"
 //                                        cannot work: multi-NIC / IP mismatch);
+//   - HEOS rebooted from Gladys (./reboot.js) and not matched again yet
+//                                     -> local, degraded ("HEOS is rebooting"),
+//                                        for an AVR with Telnet up or a HEOS
+//                                        speaker: expected, not an error;
 //   - HEOS-only speaker (./speaker.js), HEOS matched
 //                                     -> local (nominal: a Denon Home has no
 //                                        Telnet to miss, forum topic 10722,
@@ -38,7 +42,7 @@ const logger = createLogger({ name: 'avr' });
 // as not reachable over Telnet (the backoff makes 3 attempts ~1 min).
 export const CONNECTION_FAILURE_THRESHOLD = 3;
 
-// external_id -> { telnetUp, telnetFailures, heosMatch, heosOnly, powerUnconfirmed, host, port, published }
+// external_id -> { telnetUp, telnetFailures, heosMatch, heosOnly, heosRebooting, powerUnconfirmed, host, port, published }
 const health = new Map();
 registerResetHook(() => health.clear());
 
@@ -46,6 +50,10 @@ const MESSAGES = {
   powerUnconfirmed: (command) => ({
     en: `Power command ${command} sent, but the receiver did not report its power back: on/off is not confirmed.`,
     fr: `Commande d'alimentation ${command} envoyée, mais l'ampli n'a pas renvoyé son état : marche/arrêt non confirmé.`,
+  }),
+  heosRebooting: () => ({
+    en: 'HEOS is rebooting (about a minute, asked from Gladys): the music stopped, playback and HEOS features come back on their own. Power, volume and inputs still work.',
+    fr: 'HEOS redémarre (environ une minute, demandé depuis Gladys) : la musique est coupée, la lecture et les fonctions HEOS reviennent toutes seules. Marche/veille, volume et entrées fonctionnent toujours.',
   }),
   heosUnmatched: (host) => ({
     en: `HEOS answers but lists no player at ${host}: "Speak on a speaker" and HEOS playback cannot work.`,
@@ -72,8 +80,11 @@ const MESSAGES = {
 /** The badge entry of one receiver, or null when it is too early to say. Pure. */
 export function computeTransport(
   externalId,
-  { telnetUp, telnetFailures, heosMatch, heosOnly, powerUnconfirmed, host, port },
+  { telnetUp, telnetFailures, heosMatch, heosOnly, heosRebooting, powerUnconfirmed, host, port },
 ) {
+  // A reboot asked from Gladys (./reboot.js) explains a HEOS not matched:
+  // said as such, never as "no player" or "unreachable".
+  const rebooting = heosRebooting === true && heosMatch !== HEOS_MATCH.MATCHED;
   if (telnetUp) {
     if (powerUnconfirmed) {
       return {
@@ -81,6 +92,14 @@ export function computeTransport(
         transport: DEVICE_TRANSPORTS.LOCAL,
         degraded: true,
         message: MESSAGES.powerUnconfirmed(powerUnconfirmed),
+      };
+    }
+    if (rebooting) {
+      return {
+        external_id: externalId,
+        transport: DEVICE_TRANSPORTS.LOCAL,
+        degraded: true,
+        message: MESSAGES.heosRebooting(),
       };
     }
     if (heosMatch === HEOS_MATCH.UNMATCHED) {
@@ -98,6 +117,14 @@ export function computeTransport(
     // only retried every few minutes and says nothing.
     if (heosMatch === HEOS_MATCH.MATCHED) {
       return { external_id: externalId, transport: DEVICE_TRANSPORTS.LOCAL };
+    }
+    if (rebooting) {
+      return {
+        external_id: externalId,
+        transport: DEVICE_TRANSPORTS.LOCAL,
+        degraded: true,
+        message: MESSAGES.heosRebooting(),
+      };
     }
     return {
       external_id: externalId,

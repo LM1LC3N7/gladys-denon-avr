@@ -10,6 +10,22 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Added
+
+- **Reboot HEOS** from Gladys, the fix for a Qobuz Connect (Spotify Connect, AirPlay) stuck on
+  the receiver: the scene action **AVR: reboot HEOS** and a **Reboot HEOS** push button on the
+  device (never a switch; **Update** the device from Discovery to get it). Both send the HEOS
+  `system/reboot` command over the open HEOS connection, behind the new setting **Allow
+  rebooting HEOS**, off by default and read again right before every send: unticked, nothing is
+  sent. A reboot stops the music and takes HEOS away for about a minute; the device badge says
+  "HEOS is rebooting" meanwhile instead of an error, the usual reconnection brings HEOS back,
+  and the Denon control (power, volume, inputs) keeps working. One reboot at a time per
+  receiver, then 2 minutes before the next; a HEOS refusal fails the action with its reason.
+
+### Changed
+
+- Integration SDK `^0.16.1`.
+
 ## [1.2.6] - 2026-11-11
 
 ### Added

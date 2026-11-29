@@ -218,6 +218,8 @@ Since Gladys 5.1, the scene editor offers this integration's own actions and tri
 - **AVR: read the receiver state** — returns power, volume, input (code and name), sound mode,
   Quick Select, playing, title and artist to the following actions of the scene — for instance a
   "Continue only if" on the input.
+- **AVR: reboot HEOS** — restarts the receiver's HEOS module (see "Rebooting HEOS" below); off
+  by default, to allow in the Configuration.
 - Trigger **AVR: input changed** — from Gladys, the remote or the app, filterable on the receiver
   and on the new input (for instance: TV input → dim the lights). The previous input is available
   as a variable.
@@ -259,6 +261,44 @@ cross-checked against the library behind Home Assistant's official HEOS integrat
 by the developer against a live HEOS streaming session, since that requires an actual paid
 streaming account. If the buttons don't do anything on your setup even though the receiver is
 reachable, please report it (with the logs mentioned below) so it can be fixed.
+
+### Rebooting HEOS
+
+The receiver's HEOS module sometimes gets stuck while the receiver itself still answers: Qobuz
+Connect (or Spotify Connect, AirPlay) no longer finds the receiver or starts nothing on it, and
+the fix is the HEOS reboot the HEOS app offers on the phone. This integration offers it from
+Gladys, through the `heos://system/reboot` command of the HEOS protocol (HEOS CLI specification,
+"HEOS Speaker Reboot") sent over the HEOS connection already open:
+
+- the scene action **AVR: reboot HEOS**;
+- the **Reboot HEOS** button of the device (a push button, never a switch: a "switch everything
+  off" scene must not reboot anything). On a device added before this version, run a **Discovery**
+  scan and click **Update** to get it. Gladys shows a lone button under the device's name with a
+  "Push" label: rename the row in the dashboard box if needed.
+
+Since a reboot **stops the music and takes HEOS away for about a minute** (45 s seen on a Denon
+receiver), it is **off by default**: tick **Allow rebooting HEOS** in the Configuration. The
+setting is read again from Gladys right before every send: unticked, the action and the button
+send nothing and say so in the logs ("nothing sent"). What happens next:
+
+- the HEOS connection drops (expected); the device badge takes the orange dot with "HEOS is
+  rebooting" instead of an error, and **Test connection** says it too; the usual reconnection
+  (10 s after the drop, then 20 s, 30 s…) picks HEOS up as soon as it answers and matches the player again: the badge goes
+  back to normal on its own. If HEOS is not matched again within 3 minutes, the badge shows the
+  real state ("only Telnet answers", or unreachable);
+- the Denon control (port 23: power, volume, inputs, sound modes, remote keys) keeps working
+  meanwhile, on a receiver; a HEOS speaker (Denon Home) is entirely unavailable during its reboot;
+- **one reboot at a time** per receiver: while one is in progress, or less than 2 minutes after
+  the previous one was sent, the action is refused without sending anything (the message says how
+  long to wait). Two triggers at once (a scene and the dashboard) send one command;
+- the integration waits up to 5 s for the HEOS answer; HEOS answers `success` (or drops the
+  connection before answering, which counts the same); a HEOS refusal (`fail`) fails the action
+  with its reason and does not count as a reboot.
+
+What this integration does not know, for lack of measuring it on a real receiver: the exact
+length of the outage per model, and whether the receiver's other zones playing HEOS are cut too
+(very likely: the whole module restarts). The reboot touches neither the receiver's settings, nor
+its service accounts, nor the network; it is not the "network reset" of the receiver's menu.
 
 ## Qobuz
 
@@ -579,6 +619,9 @@ integration's data folder (`/data/ad-breaks.json`, `/data/ad-jingles/`).
    their audio output is ready; a value out of range or unreadable keeps the default) and
    **Restore the receiver after an announcement**, for the "Speak on a speaker" action — see
    "Play notification" above.
+   **Allow rebooting HEOS** (Configuration tab, unticked by default): needed by the scene action
+   "AVR: reboot HEOS" and by the "Reboot HEOS" button of the device, which send nothing without
+   it — see "Rebooting HEOS" above.
    **Music player** (Configuration tab): **Preferred music service for the search** (Automatic by
    default: Qobuz when signed in, else every service) — see "Gladys music player" above.
 8. **Radio ad breaks** (Configuration tab): off by default, see "Radio ad breaks" above — then

@@ -69,6 +69,10 @@ export const DEFAULT_CONFIG = {
   // announcement goes on (forum topic 10722, post 44: an AVR-S650H reports
   // PWON 5 s before its audio output is ready). 0-15.
   wake_delay_seconds: 4,
+  // "Reboot HEOS" (scene action, device button — src/devices/reboot.js):
+  // off by default, a reboot stops the music and takes HEOS away for about
+  // a minute. Read again from Gladys right before the command is sent.
+  allow_heos_reboot: false,
   // The music service the Gladys music player searches (src/devices/music.js):
   // `auto` (Qobuz when it is signed in, else every service that can search),
   // `all`, or a service key of src/heos/services.js (`tidal`, `deezer`…).
@@ -147,6 +151,9 @@ export function normalizeConfig(raw = {}) {
     ),
     announcement_restore: raw.announcement_restore !== false,
     wake_delay_seconds: wakeDelaySeconds(raw.wake_delay_seconds),
+    // Only the boolean true allows it: a string, a number or anything
+    // unreadable keeps the reboot off.
+    allow_heos_reboot: raw.allow_heos_reboot === true,
     music_search_service:
       typeof raw.music_search_service === 'string' && raw.music_search_service.trim()
         ? raw.music_search_service.trim().toLowerCase()

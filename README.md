@@ -182,6 +182,20 @@ TuneIn...) — see "Playback controls" below.
 - **Test connection** action: on-demand query + a summary of the receiver's current state, now
   including the current source's index (see "Source index" above) so it can be read off without
   guessing.
+- **Reboot HEOS** (`src/devices/reboot.js`, the `reboot_heos` scene action and the
+  `FEATURE.REBOOT_HEOS` push button, `BUTTON.PUSH` — never a switch): `heos://system/reboot`
+  (HEOS CLI spec 4.1.6, reboots the device the CLI connection is open to) over the open HEOS
+  session, awaited through `session.request()` for up to `timing.heosRebootAnswerMs` (5 s): a
+  `fail` answer fails the action and frees the slot, no answer or the socket dropping first is
+  expected. Gated by `allow_heos_reboot` (off by default), read again from Gladys
+  (`gladys.getConfig()`, `readConfig` in `index.js`) right before the send — a failed read
+  refuses; one reboot per receiver at a time (the slot is taken before the read, so two triggers
+  at once send one command), then `timing.heosRebootCooldownMs` (2 min) before the next. The
+  badge says "HEOS is rebooting" (`heosRebooting` in `src/devices/transport.js`, the HEOS client
+  logs its socket errors at info meanwhile) until the player id is matched again after the drop
+  (`noteHeosMatch()` from `session.js`'s `onMatchChange`) or `timing.heosRebootMaxMs` (3 min).
+  Telnet is untouched. A reopened session keeps the pause, a deleted device loses it. Not tested
+  on hardware: the outage length (45 s seen once) and the effect on other zones.
 - **Speak on a speaker**: a `MUSIC`-category, `MUSIC.PLAY_NOTIFICATION`-type feature
   (`FEATURE.PLAY_NOTIFICATION` in `src/devices/features.js`) — the exact category+type Gladys core's
   own **"Speak on a speaker"** scene action (`ACTIONS.MUSIC.PLAY_NOTIFICATION`,

@@ -137,6 +137,14 @@ test('ad-break levels: whole numbers within range, empty means default', () => {
   assert.equal(normalizeConfig({ ad_break_detection: 'true' }).ad_break_detection, false);
 });
 
+test('allow_heos_reboot: off by default, only the boolean true turns it on', () => {
+  assert.equal(normalizeConfig().allow_heos_reboot, false);
+  assert.equal(normalizeConfig({ allow_heos_reboot: true }).allow_heos_reboot, true);
+  for (const raw of [false, 'true', 'on', 1, 'yes', null, undefined, {}, [], 'false']) {
+    assert.equal(normalizeConfig({ allow_heos_reboot: raw }).allow_heos_reboot, false, `${raw}`);
+  }
+});
+
 test('wake_delay_seconds: 4 s by default, 0-15 kept, out of bounds or unreadable = the default', () => {
   assert.equal(normalizeConfig().wake_delay_seconds, 4);
   assert.equal(wakeDelayMs(normalizeConfig()), 4_000);

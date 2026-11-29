@@ -50,6 +50,7 @@ import { forgetHealth, reportHealth } from './transport.js';
 import { HEOS_MATCH } from './heos-session.js';
 import { decideHeosOnly } from './speaker.js';
 import { forgetVolume } from './control.js';
+import { forgetReboot, isHeosRebooting, noteHeosMatch } from './reboot.js';
 import { cancelAnnouncement } from './announcements.js';
 import {
   createPowerDetector,
@@ -311,9 +312,13 @@ export function connectDevice(gladys, device, config) {
     config,
     port: heosPortOverride(),
     isTelnetConnected: () => telnet.isConnected(),
+    // A HEOS reboot asked from Gladys (./reboot.js): its socket errors are
+    // expected, and the reboot ends when the player id is matched again.
+    expectedDisconnect: () => isHeosRebooting(externalId),
     onMatchChange: (heosMatch) => {
       if (isCurrent('heos', heos)) {
         reportHealth(gladys, externalId, { heosMatch, host, port });
+        noteHeosMatch(gladys, externalId, heosMatch);
         updateSpeakerMode();
       }
     },
@@ -371,6 +376,8 @@ export function disconnectDevice(externalId, { keepSaved = false } = {}) {
   cancelAnnouncement(externalId);
   forgetVolume(externalId);
   forgetPower(externalId);
+  // The pause between two HEOS reboots outlives a reopened session.
+  forgetReboot(externalId, { keepCooldown: keepSaved });
   if (!keepSaved) {
     forgetSavedPower(externalId);
   }

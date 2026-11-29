@@ -242,5 +242,89 @@
     "file": "src/config.js",
     "from": "  wake_delay_seconds: 4,",
     "to": "  wake_delay_seconds: 2,"
+  },
+  {
+    "name": "reboot: the setting not checked (sent with it off)",
+    "file": "src/devices/reboot.js",
+    "from": "  if (config?.allow_heos_reboot !== true) {",
+    "to": "  if (false) {"
+  },
+  {
+    "name": "reboot: a failed configuration read taken as allowed",
+    "file": "src/devices/reboot.js",
+    "from": "  } catch (err) {\n    refuse(\n      `${externalId}: the configuration could not be read",
+    "to": "  } catch (err) {\n    config = { allow_heos_reboot: true };\n    void (\n      `${externalId}: the configuration could not be read"
+  },
+  {
+    "name": "reboot: a reboot in progress does not refuse the next",
+    "file": "src/devices/reboot.js",
+    "from": "  if (previous?.inProgress) {",
+    "to": "  if (false) {"
+  },
+  {
+    "name": "reboot: no pause between two reboots",
+    "file": "src/devices/reboot.js",
+    "from": "  if (previous && now() - previous.startedAt < timing.heosRebootCooldownMs) {",
+    "to": "  if (false) {"
+  },
+  {
+    "name": "reboot: the slot taken only after the setting was read (two at once send two)",
+    "file": "src/devices/reboot.js",
+    "from": "  const record = { startedAt: now(), inProgress: true, sawDisconnect: false, timer: null };\n  reboots.set(externalId, record);",
+    "to": "  const record = { startedAt: now(), inProgress: true, sawDisconnect: false, timer: null };\n  await Promise.resolve();\n  reboots.set(externalId, record);"
+  },
+  {
+    "name": "reboot: a MATCHED without a disconnect first ends it",
+    "file": "src/devices/reboot.js",
+    "from": "  if (match === HEOS_MATCH.MATCHED && record.sawDisconnect) {",
+    "to": "  if (match === HEOS_MATCH.MATCHED) {"
+  },
+  {
+    "name": "reboot: never ended by the player id matched again",
+    "file": "src/devices/reboot.js",
+    "from": "  if (match === HEOS_MATCH.MATCHED && record.sawDisconnect) {",
+    "to": "  if (false) {"
+  },
+  {
+    "name": "reboot: a HEOS refusal still counts as a reboot",
+    "file": "src/devices/reboot.js",
+    "from": "      if (err instanceof HeosCommandError) {",
+    "to": "      if (false) {"
+  },
+  {
+    "name": "reboot: the badge never says rebooting",
+    "file": "src/devices/reboot.js",
+    "from": "  reportHealth(gladys, externalId, { heosRebooting: true });",
+    "to": ""
+  },
+  {
+    "name": "reboot: the badge not cleared when HEOS is back",
+    "file": "src/devices/reboot.js",
+    "from": "  reportHealth(gladys, externalId, { heosRebooting: false });",
+    "to": ""
+  },
+  {
+    "name": "reboot: the connection lost during the read not checked",
+    "file": "src/devices/reboot.js",
+    "from": "  if (!heos.client.isConnected()) {\n    refuse(",
+    "to": "  if (false) {\n    refuse("
+  },
+  {
+    "name": "transport: rebooting shown as unmatched",
+    "file": "src/devices/transport.js",
+    "from": "  const rebooting = heosRebooting === true && heosMatch !== HEOS_MATCH.MATCHED;",
+    "to": "  const rebooting = false;"
+  },
+  {
+    "name": "config: allow_heos_reboot taken from a truthy string",
+    "file": "src/config.js",
+    "from": "    allow_heos_reboot: raw.allow_heos_reboot === true,",
+    "to": "    allow_heos_reboot: Boolean(raw.allow_heos_reboot),"
+  },
+  {
+    "name": "commands: the button bypasses the reboot gate",
+    "file": "src/devices/commands.js",
+    "from": "    await rebootHeos(gladys, device.external_id, {\n      readConfig: readConfig ?? (async () => normalizeConfig(await gladys.getConfig())),\n    });",
+    "to": "    getHeos(device.external_id)?.client?.sendCommand('system/reboot');"
   }
 ]

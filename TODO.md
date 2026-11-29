@@ -56,7 +56,25 @@ check" output with an artist (lines "Qobuz check" of the logs) to replace the gu
 - Mutant left alive (equivalent): an artist page whose browse runs past the deadline, taken as
   empty, ends in the same refusal without any request sent.
 
+## Reboot HEOS (after 1.2.6, not tested on hardware)
+
+- `heos://system/reboot` (HEOS CLI spec 4.1.6, same text in v1.10 and v1.17): the spec gives
+  the `success` answer but not whether it always arrives before the socket drops, nor the
+  outage length. Taken: answer awaited 5 s, a drop or a timeout counts as sent; "rebooting"
+  badge up to 3 min; 2 min between two reboots. To confirm by Louis on his receiver: the
+  answer seen (log line "HEOS accepted the reboot" or "no HEOS answer to the reboot"), the
+  time until "HEOS reboot over (HEOS is back after N s)", whether Zone 2 playing HEOS is cut.
+- The `Reboot HEOS` row shows the device name with a "Push" label (a lone push button in
+  Gladys): a second push button of this device would make both rows show their own names.
+
 ## Decisions
+
+- 2026-11-29 (Reboot HEOS): a push button on the device, never a switch; behind
+  `allow_heos_reboot` (off by default), read again from Gladys (`gladys.getConfig()`) right
+  before the send, a failed read refuses; the slot is taken before that read so two triggers at
+  once send one command; a HEOS `fail` frees the slot (no pause); a reopened session (config
+  change, shutdown) keeps the 2 min pause, a deleted device loses it; the HEOS-only speaker
+  gets the button too (same command).
 
 - 2026-11-03 (1.2.3, review denon-123 r1 I1), which gaps judge an active jingle (`recordBreak()`,
   `src/adbreak/jingles.js`): only a gap the detector took for a break, i.e. a break was started

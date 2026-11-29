@@ -36,6 +36,47 @@ test('computeTransport: HEOS answering with no player at our IP is a degraded lo
   assert.ok(entry.message.fr);
 });
 
+test('computeTransport: a HEOS reboot asked from Gladys is "rebooting", never "no player" or "unreachable"', () => {
+  for (const heosMatch of [HEOS_MATCH.NONE, HEOS_MATCH.UNMATCHED]) {
+    const avr = computeTransport(ID, { ...BASE, telnetUp: true, heosMatch, heosRebooting: true });
+    assert.equal(avr.transport, 'local');
+    assert.equal(avr.degraded, true);
+    assert.match(avr.message.fr, /HEOS redémarre/);
+    const speaker = computeTransport(ID, {
+      ...BASE,
+      telnetUp: false,
+      heosOnly: true,
+      heosMatch,
+      heosRebooting: true,
+    });
+    assert.equal(speaker.transport, 'local');
+    assert.equal(speaker.degraded, true);
+    assert.match(speaker.message.en, /HEOS is rebooting/);
+  }
+  // Matched again: nominal, the flag no longer matters.
+  assert.deepEqual(
+    computeTransport(ID, {
+      ...BASE,
+      telnetUp: true,
+      heosMatch: HEOS_MATCH.MATCHED,
+      heosRebooting: true,
+    }),
+    { external_id: ID, transport: 'local' },
+  );
+  // An unanswered power command still comes first.
+  assert.match(
+    computeTransport(ID, { ...BASE, telnetUp: true, heosRebooting: true, powerUnconfirmed: 'ZMON' })
+      .message.en,
+    /ZMON/,
+  );
+  // An AVR whose Telnet is down too: its reachability is Telnet's, unchanged.
+  assert.equal(
+    computeTransport(ID, { ...BASE, telnetUp: false, telnetFailures: 5, heosRebooting: true })
+      .transport,
+    'unreachable',
+  );
+});
+
 test('computeTransport: an AVR with Telnet down but HEOS matched is degraded, not unreachable', () => {
   assert.equal(
     computeTransport(ID, {

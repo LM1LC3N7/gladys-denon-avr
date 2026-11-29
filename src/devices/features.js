@@ -64,6 +64,9 @@ export const FEATURE = {
   // The former "Mark ad break" push button (dev builds only), still
   // honored until the device is updated: the AD_BREAK switch replaces it.
   AD_BREAK_MARK: 'ad_break_mark',
+  // Reboot the receiver's HEOS module (src/devices/reboot.js): a push
+  // button, behind the `allow_heos_reboot` setting.
+  REBOOT_HEOS: 'reboot_heos',
 };
 
 // Own state keys (never published directly, only combined into
@@ -237,6 +240,8 @@ export const HEOS_SPEAKER_FEATURES = new Set([
   FEATURE.PLAY_NOTIFICATION,
   FEATURE.AD_BREAK,
   FEATURE.AD_WINDOW,
+  // A Denon Home runs HEOS too: its reboot is the same command.
+  FEATURE.REBOOT_HEOS,
 ]);
 
 /**
@@ -573,6 +578,26 @@ function buildAvrFeatures(deviceExternalId, sourceOverrides) {
       read_only: true,
       has_feedback: false,
       keep_history: true,
+    },
+    {
+      // "Reboot HEOS" (src/devices/reboot.js): restarts the receiver's HEOS
+      // module, the fix for a stuck Qobuz Connect. A push button, never a
+      // switch (a "switch everything off" scene must not reboot anything),
+      // behind the "Allow rebooting HEOS" setting, off by default: pressed
+      // with it off, nothing is sent. Gladys shows a lone push button under
+      // the device's name with a "Push" label (the row takes the feature's
+      // own name only next to another feature of the same type); the row
+      // can be renamed in the dashboard box. A device added before this
+      // feature needs Discovery > Update to get it.
+      name: 'Reboot HEOS',
+      external_id: featureExternalId(deviceExternalId, FEATURE.REBOOT_HEOS),
+      category: DEVICE_FEATURE_CATEGORIES.BUTTON,
+      type: DEVICE_FEATURE_TYPES.BUTTON.PUSH,
+      min: 0,
+      max: 1,
+      read_only: false,
+      has_feedback: false,
+      keep_history: false,
     },
   ];
 }

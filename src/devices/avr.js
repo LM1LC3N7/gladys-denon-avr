@@ -17,6 +17,7 @@
 //   - ./control.js       imperative controls shared by every entry point;
 //   - ./commands.js      gladys.onSetValue() dispatch (Telnet vs HEOS);
 //   - ./announcements.js "Speak on a speaker": volume, end, restore;
+//   - ./reboot.js        "Reboot HEOS": the gated system/reboot and its badge;
 //   - ./actions.js       the Configuration screen's manifest actions.
 // -----------------------------------------------------------------------------
 
@@ -55,6 +56,7 @@ export {
   runQobuzCheckAction,
 } from './actions.js';
 export { playFromService, playQobuz, listQobuzPlaylists, QobuzUnavailableError } from './qobuz.js';
+export { rebootHeos, heosRebootState } from './reboot.js';
 export {
   setPower,
   setSource,

@@ -28,6 +28,8 @@ import { HEOS_PORT, parseMessage } from './protocol.js';
  *   unrecognized lines are silently dropped (never crash the caller).
  * @param {() => void} [opts.onConnect]
  * @param {(consecutiveFailures: number) => void} [opts.onDisconnect]
+ * @param {(err: Error) => boolean} [opts.quietError] true for a socket error
+ *   the owner expects (HEOS rebooting on request): logged at info, not warn.
  * @returns {{ sendCommand(commandPath: string): boolean, isConnected(): boolean, stop(): void }}
  */
 export function createHeosClient({
@@ -37,6 +39,7 @@ export function createHeosClient({
   onMessage,
   onConnect,
   onDisconnect,
+  quietError,
 }) {
   const telnet = createTelnetClient({
     host,
@@ -44,6 +47,7 @@ export function createHeosClient({
     reconnectIntervalSeconds,
     lineTerminator: '\r\n',
     loggerName: 'heos-cli',
+    quietError,
     onLine: (line) => {
       const parsed = parseMessage(line);
       if (parsed) {

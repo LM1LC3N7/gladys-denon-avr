@@ -119,12 +119,15 @@ const ECHOED_PARAMS = ['pid', 'sid', 'cid', 'scid'];
  * @param {object} opts.config the normalized config (reconnect backoff)
  * @param {() => boolean} opts.isTelnetConnected whether Telnet is up (volume/mute precedence)
  * @param {(match: string) => void} [opts.onMatchChange] called when HEOS_MATCH moves
+ * @param {() => boolean} [opts.expectedDisconnect] true while the HEOS socket is
+ *   expected to be down (a reboot asked from Gladys, ./reboot.js): its errors
+ *   are logged at info, not warn
  * @returns {{ client: object, pid: number|null, match: string, forget(id: string): void, stop(): void }}
  */
 export function openHeosSession(
   gladys,
   device,
-  { host, zone, config, isTelnetConnected, onMatchChange, port },
+  { host, zone, config, isTelnetConnected, onMatchChange, expectedDisconnect, port },
 ) {
   const externalId = device.external_id;
   const session = {
@@ -386,6 +389,7 @@ export function openHeosSession(
     host,
     port,
     reconnectIntervalSeconds: config.reconnect_interval_seconds,
+    quietError: () => expectedDisconnect?.() === true,
     onConnect: () => {
       logger.debug(`${externalId}: HEOS CLI connected, looking up this receiver's player id`);
       session.client.sendCommand(buildGetPlayersCommand());

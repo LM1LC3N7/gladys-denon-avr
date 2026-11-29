@@ -207,6 +207,32 @@ test('wake_delay_seconds: 0-15 number, default 4, simple trimmed fr/en texts', (
   assert.equal(field.label.fr, "Délai après l'allumage avant une annonce (secondes)");
 });
 
+test('allow_heos_reboot: a boolean off by default; the reboot_heos scene action targets a receiver', () => {
+  const field = manifest.config_schema.find((f) => f.key === 'allow_heos_reboot');
+  assert.equal(field.type, 'boolean');
+  assert.equal(field.default, false);
+  assert.equal(field.label.fr, 'Autoriser le redémarrage de HEOS');
+  assert.match(field.description.en, /off by default/i);
+  const action = manifest.scene_actions.find((a) => a.key === SCENE_ACTION.REBOOT_HEOS);
+  assert.deepEqual(
+    action.fields.map((f) => [f.key, f.type, f.source, f.required]),
+    [['avr', 'select', 'devices', true]],
+  );
+  assert.match(action.description.fr, /désactivé par défaut/i);
+});
+
+test('every published feature follows the rules of the Gladys core (name, flags, min/max, options)', async () => {
+  const { buildFeatures } = await import('../src/devices/features.js');
+  const { assertCoreDevice } = await import('./helpers/coreFeature.js');
+  for (const heosOnly of [false, true]) {
+    const count = assertCoreDevice(
+      { name: 'Salon', external_id: 'avr:x', features: buildFeatures('avr:x', {}, { heosOnly }) },
+      `heosOnly ${heosOnly}`,
+    );
+    assert.ok(count > 0);
+  }
+});
+
 test('every label and option label is a non-empty string without surrounding space', () => {
   const texts = [];
   for (const field of manifest.config_schema) {

@@ -15,6 +15,7 @@ import { describePowerMode, getPowerMode } from './power.js';
 import { QobuzUnavailableError, listQobuzPlaylists } from './qobuz.js';
 import { qobuzDiagnostics, servicesReport } from './qobuz-check.js';
 import { redact } from '../heos/qobuz.js';
+import { heosRebootState } from './reboot.js';
 
 const logger = createLogger({ name: 'avr' });
 
@@ -87,14 +88,18 @@ export async function runTestConnectionAction(gladys, { fields, config }) {
   // failed action without showing an error, so this line is often the only
   // visible confirmation of whether HEOS actually works for this receiver.
   const heos = getHeos(externalId);
-  const heosStatusEn =
-    heos?.pid != null
+  const reboot = heosRebootState(externalId);
+  const rebooting = reboot?.inProgress === true && heos?.pid == null;
+  const heosStatusEn = rebooting
+    ? `rebooting (asked from Gladys ${Math.round(reboot.sinceMs / 1000)} s ago), back on its own in about a minute`
+    : heos?.pid != null
       ? `player id ${heos.pid} matched${heos.client?.isConnected() ? '' : ', but currently disconnected'}`
       : heos?.client?.isConnected()
         ? 'connected, but no player id matched — Speak on a speaker will not work on this receiver'
         : 'not connected (no HEOS module, unreachable, or not confirmed yet)';
-  const heosStatusFr =
-    heos?.pid != null
+  const heosStatusFr = rebooting
+    ? `redémarre (demandé depuis Gladys il y a ${Math.round(reboot.sinceMs / 1000)} s), de retour tout seul dans environ une minute`
+    : heos?.pid != null
       ? `identifiant lecteur ${heos.pid} trouvé${heos.client?.isConnected() ? '' : ', mais actuellement déconnecté'}`
       : heos?.client?.isConnected()
         ? 'connecté, mais aucun identifiant lecteur trouvé — Parler sur une enceinte ne fonctionnera pas sur cet ampli'

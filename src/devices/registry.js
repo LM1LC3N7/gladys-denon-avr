@@ -92,6 +92,13 @@ const DEFAULT_TIMING = Object.freeze({
   // and acts (zone, queue, play) only with this much time left (src/devices/deadline.js).
   musicDeadlineMs: 8_000,
   musicActReserveMs: 2_500,
+  // "Reboot HEOS" (./reboot.js): the pause between two reboots of one
+  // receiver, how long the "HEOS is rebooting" badge may last when the
+  // player id is never matched again, and how long the answer to
+  // system/reboot is awaited (it may never come: the socket drops).
+  heosRebootCooldownMs: 120_000,
+  heosRebootMaxMs: 180_000,
+  heosRebootAnswerMs: 5_000,
 });
 
 export const timing = { ...DEFAULT_TIMING };

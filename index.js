@@ -40,6 +40,10 @@ const gladys = new GladysIntegration();
 
 // Current configuration (hot-reloaded via onConfigUpdated).
 let config = normalizeConfig();
+// The configuration read from Gladys again, right before a sensitive
+// command goes out ("Reboot HEOS", src/devices/reboot.js): a failed read
+// refuses the command.
+const readConfig = async () => normalizeConfig(await gladys.getConfig());
 
 // --- Discovery: Gladys asks for the list of devices --------------------------
 // SSDP scan (mediated by the core, see src/denon/discovery.js) + the manual
@@ -54,7 +58,7 @@ gladys.onScanRequest(async () => {
 gladys.onSetValue(async (device, feature, value) => {
   logger.info(`onSetValue <- ${feature.external_id} = ${value}`);
   try {
-    await dispatchSetValue(gladys, { device, feature, value, config });
+    await dispatchSetValue(gladys, { device, feature, value, config, readConfig });
   } catch (err) {
     // The SDK acks a thrown error back to Gladys core as a failed command,
     // but never logs it itself (checked against @gladysassistant/
@@ -84,7 +88,7 @@ gladys.onAction('qobuz_check', (fields) => runQobuzCheckAction({ fields }));
 // (src/scenes/), all reading the live config through this getter.
 const getConfig = () => config;
 const stopWidgets = registerWidgets(gladys, getConfig);
-registerSceneActions(gladys, getConfig);
+registerSceneActions(gladys, getConfig, { readConfig });
 const stopSceneTriggers = startSceneTriggers(gladys, getConfig);
 
 // --- Music player (Gladys >= 5.3.0) ------------------------------------------

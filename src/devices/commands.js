@@ -37,6 +37,7 @@ import { getHeos, getState, getTelnet, noteUserCommand } from './registry.js';
 import { playAnnouncement } from './announcements.js';
 import { sendPower } from './power.js';
 import { heosOnlyError, isHeosOnly } from './control.js';
+import { rebootHeos } from './reboot.js';
 
 // What a HEOS-only speaker refuses, named for the error (review r1, m5).
 const HEOS_ONLY_REFUSED_NAMES = {
@@ -59,10 +60,21 @@ const HEOS_ONLY_REFUSED_NAMES = {
  * session. `config` is optional (defaults to no source overrides) so
  * existing callers/tests that don't need FEATURE.SOURCE_INDEX keep working
  * unchanged; index.js passes its live, hot-reloaded config through.
+ * `readConfig` (index.js) reads the configuration from Gladys again, for
+ * the "Reboot HEOS" button: by default it asks the SDK itself.
  */
-export async function onSetValue(gladys, { device, feature, value, config }) {
+export async function onSetValue(gladys, { device, feature, value, config, readConfig }) {
   const key = feature.external_id.slice(device.external_id.length + 1);
   const zone = normalizeZone(config?.zone);
+
+  // "Reboot HEOS" (./reboot.js): its own gate (the setting read again, one
+  // reboot at a time, HEOS connected), on an AVR or a HEOS-only speaker.
+  if (key === FEATURE.REBOOT_HEOS) {
+    await rebootHeos(gladys, device.external_id, {
+      readConfig: readConfig ?? (async () => normalizeConfig(await gladys.getConfig())),
+    });
+    return;
+  }
 
   // FEATURE.PLAY_NOTIFICATION is purely HEOS — there is no legacy Telnet
   // fallback for it at all (see its own branch below) — so it must be

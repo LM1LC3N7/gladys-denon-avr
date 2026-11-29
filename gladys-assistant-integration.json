@@ -150,6 +150,20 @@
       "default": true
     },
     {
+      "key": "allow_heos_reboot",
+      "type": "boolean",
+      "label": {
+        "en": "Allow rebooting HEOS",
+        "fr": "Autoriser le redémarrage de HEOS"
+      },
+      "description": {
+        "en": "Off by default: the scene action \"AVR: reboot HEOS\" and the \"Reboot HEOS\" button of the device send nothing. On: they restart the receiver's HEOS module (the fix for a stuck Qobuz Connect, Spotify Connect or AirPlay): the music stops and HEOS is away for about a minute, then comes back on its own; power, volume and inputs keep working meanwhile. One reboot at a time, then 2 minutes before another. Update the device from Discovery to get its button.",
+        "fr": "Désactivé par défaut : l'action de scène « Ampli : redémarrer HEOS » et le bouton « Reboot HEOS » de l'appareil n'envoient rien. Activé : ils redémarrent le module HEOS de l'ampli (le remède à un Qobuz Connect, Spotify Connect ou AirPlay bloqué) : la musique s'arrête et HEOS disparaît environ une minute, puis revient tout seul ; marche/veille, volume et entrées continuent de fonctionner pendant ce temps. Un redémarrage à la fois, puis 2 minutes avant le suivant. Mettez à jour l'appareil depuis la Découverte pour obtenir son bouton."
+      },
+      "required": false,
+      "default": false
+    },
+    {
       "key": "port",
       "type": "number",
       "label": {
@@ -3552,6 +3566,30 @@
             "en": "Artist or station",
             "fr": "Artiste ou station"
           }
+        }
+      ]
+    },
+    {
+      "key": "reboot_heos",
+      "label": {
+        "en": "AVR: reboot HEOS",
+        "fr": "Ampli : redémarrer HEOS"
+      },
+      "description": {
+        "en": "Restart the receiver's HEOS module (a stuck Qobuz Connect, Spotify Connect or AirPlay). The music stops and HEOS is away for about a minute; power, volume and inputs keep working. Needs \"Allow rebooting HEOS\" in the configuration (off by default); one reboot at a time, then 2 minutes before another.",
+        "fr": "Redémarre le module HEOS de l'ampli (Qobuz Connect, Spotify Connect ou AirPlay bloqué). La musique s'arrête et HEOS disparaît environ une minute ; marche/veille, volume et entrées continuent de fonctionner. Nécessite « Autoriser le redémarrage de HEOS » dans la configuration (désactivé par défaut) ; un redémarrage à la fois, puis 2 minutes avant le suivant."
+      },
+      "timeout_seconds": 15,
+      "fields": [
+        {
+          "key": "avr",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Receiver",
+            "fr": "Ampli"
+          },
+          "required": true
         }
       ]
     }

@@ -26,6 +26,8 @@ import {
   sourceLabel,
 } from '../devices/avr.js';
 import { noteUserCommand } from '../devices/registry.js';
+import { rebootHeos } from '../devices/reboot.js';
+import { normalizeConfig } from '../config.js';
 
 export const SCENE_ACTION = Object.freeze({
   QUICK_SELECT: 'quick_select',
@@ -34,6 +36,7 @@ export const SCENE_ACTION = Object.freeze({
   PLAY_HEOS_SERVICE: 'play_heos_service',
   SET_AMP: 'set_amp',
   GET_STATE: 'get_state',
+  REBOOT_HEOS: 'reboot_heos',
 });
 
 /** The English text of a label that may be a plain string or `{ en, fr }`. */
@@ -52,9 +55,14 @@ function targetAvr(fields) {
 
 /**
  * The handlers, by scene action key. `getConfig()` returns the live,
- * normalized integration config (zone, source overrides).
+ * normalized integration config (zone, source overrides). `readConfig()`
+ * reads it from Gladys again (the "Reboot HEOS" setting, checked right
+ * before the command); by default it asks the SDK (`gladys`) itself.
  */
-export function createSceneActionHandlers(getConfig) {
+export function createSceneActionHandlers(
+  getConfig,
+  { gladys, readConfig = async () => normalizeConfig(await gladys.getConfig()) } = {},
+) {
   return {
     [SCENE_ACTION.QUICK_SELECT]: async (fields) => {
       const { externalId } = targetAvr(fields);
@@ -151,12 +159,21 @@ export function createSceneActionHandlers(getConfig) {
         artist: state[STATE.NOW_PLAYING_ARTIST] ?? '',
       };
     },
+
+    // Restart the receiver's HEOS module (a stuck Qobuz Connect): behind
+    // "Allow rebooting HEOS", one at a time (src/devices/reboot.js).
+    [SCENE_ACTION.REBOOT_HEOS]: async (fields) => {
+      const { externalId } = targetAvr(fields);
+      await rebootHeos(gladys, externalId, { readConfig });
+    },
   };
 }
 
 /** Register every scene action handler on the SDK (before connect()). */
-export function registerSceneActions(gladys, getConfig) {
-  for (const [key, handler] of Object.entries(createSceneActionHandlers(getConfig))) {
+export function registerSceneActions(gladys, getConfig, { readConfig } = {}) {
+  for (const [key, handler] of Object.entries(
+    createSceneActionHandlers(getConfig, { gladys, readConfig }),
+  )) {
     gladys.onSceneAction(key, handler);
   }
 }

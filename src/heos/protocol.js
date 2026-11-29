@@ -51,6 +51,15 @@ export const HEOS_EVENT = {
   PLAYER_VOLUME_CHANGED: 'event/player_volume_changed',
 };
 
+/**
+ * `heos://system/reboot` — reboot the HEOS device this CLI connection is
+ * open to (spec 4.1.6 "HEOS Speaker Reboot"; no parameter, no pid: the
+ * connected device only). See src/devices/reboot.js.
+ */
+export function buildRebootCommand() {
+  return 'system/reboot';
+}
+
 /** `heos://player/get_players` — list every HEOS player known to this system. */
 export function buildGetPlayersCommand() {
   return 'player/get_players';

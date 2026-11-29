@@ -238,6 +238,8 @@ Depuis Gladys 5.1, l'éditeur de scènes propose les actions et déclencheurs de
 - **Ampli : lire l'état de l'ampli** — renvoie l'alimentation, le volume, l'entrée (code et nom),
   le mode son, le Quick Select, la lecture, le titre et l'artiste, pour les actions suivantes de la
   scène — par exemple un « Continuer seulement si » sur l'entrée.
+- **Ampli : redémarrer HEOS** — redémarre le module HEOS de l'ampli (voir « Redémarrer HEOS »
+  plus bas) ; désactivé par défaut, à autoriser dans la Configuration.
 - Déclencheur **Ampli : l'entrée a changé** — depuis Gladys, la télécommande ou l'application,
   filtrable sur l'ampli et sur la nouvelle entrée (par exemple : passage sur l'entrée TV →
   baisser les lumières). L'entrée précédente est disponible en variable.
@@ -285,6 +287,49 @@ Assistant — non testé par le développeur sur une vraie session de streaming 
 nécessite un compte de streaming payant réel. Si les boutons ne font rien chez vous alors que
 l'ampli est joignable, merci de le signaler (avec les logs mentionnés plus bas) pour
 que ce soit corrigé.
+
+### Redémarrer HEOS
+
+Il arrive que le module HEOS de l'ampli se bloque alors que l'ampli lui-même répond : Qobuz
+Connect (ou Spotify Connect, AirPlay) ne trouve plus l'ampli ou n'y lance plus rien, et le remède
+est le redémarrage de HEOS que propose l'application HEOS sur le téléphone. Cette intégration le
+propose depuis Gladys, par la commande `heos://system/reboot` du protocole HEOS (spécification
+HEOS CLI, « HEOS Speaker Reboot ») envoyée sur la connexion HEOS déjà ouverte :
+
+- l'action de scène **Ampli : redémarrer HEOS** ;
+- le bouton **Reboot HEOS** de l'appareil (une pression, jamais un interrupteur : une scène
+  « tout éteindre » ne doit rien redémarrer). Sur un appareil ajouté avant cette version, relancez
+  un scan **Découverte** et cliquez sur **Mettre à jour** pour l'obtenir. Gladys affiche un bouton
+  seul sous le nom de l'appareil, avec l'étiquette « Push » : renommez la ligne dans la boîte du
+  tableau de bord si besoin.
+
+Comme un redémarrage **coupe la musique et rend HEOS indisponible environ une minute** (45 s
+constatées sur un ampli Denon), il est **désactivé par défaut** : cochez **Autoriser le
+redémarrage de HEOS** dans la Configuration. Le réglage est relu dans Gladys juste avant chaque
+envoi : décoché, l'action et le bouton n'envoient rien et le disent dans les logs (« nothing
+sent »). Ce qui se passe ensuite :
+
+- la connexion HEOS se coupe (c'est attendu) ; le badge de l'appareil passe au point orange avec
+  « HEOS redémarre » au lieu d'une erreur, et **Tester la connexion** le dit aussi ; la
+  reconnexion habituelle (toutes les 10 s) reprend HEOS dès qu'il répond et retrouve le lecteur :
+  le badge redevient normal tout seul. Si HEOS n'est pas retrouvé au bout de 3 minutes, le badge
+  montre l'état réel (« seul le Telnet répond », ou injoignable) ;
+- le contrôle Denon (port 23 : marche/veille, volume, entrées, modes son, télécommande) continue
+  de fonctionner pendant ce temps, sur un ampli ; une enceinte HEOS (Denon Home) est, elle,
+  entièrement indisponible le temps du redémarrage ;
+- **un seul redémarrage à la fois** par ampli : tant qu'un redémarrage est en cours, ou moins de
+  2 minutes après l'envoi du précédent, l'action est refusée sans rien envoyer (le message indique
+  combien de temps attendre). Deux déclenchements simultanés (une scène et le tableau de bord)
+  n'envoient qu'une commande ;
+- l'intégration attend la réponse de HEOS jusqu'à 5 s ; HEOS répond `success` (ou coupe la
+  connexion avant d'avoir répondu, ce qui vaut pareil) ; un refus de HEOS (`fail`) fait échouer
+  l'action avec son motif et ne compte pas comme un redémarrage.
+
+Ce que cette intégration ne sait pas, faute de l'avoir mesuré sur un vrai ampli : la durée exacte
+de la coupure selon le modèle, et si les autres zones de l'ampli qui jouent HEOS sont coupées
+aussi (très probablement : c'est tout le module qui redémarre). Le redémarrage ne touche ni les
+réglages de l'ampli, ni ses comptes de services, ni le réseau ; ce n'est pas la « réinitialisation
+réseau » du menu de l'ampli.
 
 ## Qobuz
 
@@ -624,6 +669,9 @@ dossier de données de l'intégration (`/data/ad-breaks.json`, `/data/ad-jingles
    que leur sortie audio soit prête ; une valeur hors bornes ou illisible garde le défaut) et
    **Rétablir l'ampli après une annonce** pour l'action « Parler sur une enceinte » — voir
    « Diffuser une notification » plus haut.
+   **Autoriser le redémarrage de HEOS** (onglet Configuration, décoché par défaut) : nécessaire à
+   l'action de scène « Ampli : redémarrer HEOS » et au bouton « Reboot HEOS » de l'appareil, qui
+   n'envoient rien sans lui — voir « Redémarrer HEOS » plus haut.
    **Lecteur de musique** (onglet Configuration) : **Service de musique préféré pour la recherche**
    (Automatique par défaut : Qobuz s'il est connecté, sinon tous les services) — voir « Lecteur de
    musique Gladys » plus haut.
