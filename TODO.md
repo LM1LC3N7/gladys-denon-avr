@@ -66,6 +66,12 @@ check" output with an artist (lines "Qobuz check" of the logs) to replace the gu
   time until "HEOS reboot over (HEOS is back after N s)", whether Zone 2 playing HEOS is cut.
 - The `Reboot HEOS` row shows the device name with a "Push" label (a lone push button in
   Gladys): a second push button of this device would make both rows show their own names.
+- Review r1 (`_lots/hors-lot/denon-heos-reboot-r1.md`): B1 fixed (sent outside the request
+  queue, `requestNow()`, answer wait 3 s), m1-m5 done (docs, "sent, not confirmed" with a 30 s
+  pause, mutants, badge kept over a reopened session, pause per host). Left: `index.js` is not
+  covered by a test (its `readConfig` reads `gladys.getConfig()`; the default of the handlers
+  does the same); the spec prints the `system/reboot` example without a comma after `success`
+  (an invalid JSON line is dropped by `parseMessage`: it would count as "no answer").
 
 ## Decisions
 

@@ -181,53 +181,68 @@ export function openHeosSession(
       // caller's context: a request reached after it is never sent, and one
       // sent waits at most what is left of it.
       const deadline = currentDeadline();
-      const run = () =>
-        new Promise((resolve, reject) => {
-          const command = String(commandPath).split('?')[0];
-          const left = timeLeft(deadline);
-          if (left <= 0) {
-            reject(deadlineError(deadline, command));
-            return;
-          }
-          const limitedByDeadline = left < timeoutMs;
-          const waitMs = Math.max(1, Math.min(timeoutMs, left));
-          const params = commandParams(commandPath);
-          const entry = {
-            command,
-            matches: (parsed) =>
-              ECHOED_PARAMS.every(
-                (key) =>
-                  params[key] === undefined ||
-                  parsed.message?.[key] === undefined ||
-                  String(parsed.message[key]) === String(params[key]),
-              ),
-            resolve,
-            reject,
-            timer: setTimeout(() => {
-              pending.delete(entry);
-              reject(
-                limitedByDeadline
-                  ? new DeadlineError(
-                      `${deadline.label} did not answer ${command} in time${ACTING_COMMANDS.has(command) ? ': the music may still start' : ': stopped there, nothing was started'}`,
-                    )
-                  : new Error(`${externalId}: no HEOS answer to ${command} within ${timeoutMs} ms`),
-              );
-            }, waitMs),
-          };
-          pending.add(entry);
-          if (!session.client.sendCommand(commandPath)) {
-            clearTimeout(entry.timer);
-            pending.delete(entry);
-            reject(new Error(`${externalId}: HEOS is not connected`));
-          }
-        });
+      const run = () => sendAndAwait(commandPath, timeoutMs, deadline);
       const result = session.requestChain.then(run, run);
       // The chain only orders the requests: a failed one must not fail the next.
       session.requestChain = result.catch(() => {});
       return result;
     },
+    /**
+     * request(), but sent now, outside the queue: for a command that must
+     * not wait behind a request a stuck HEOS never answers (system/reboot,
+     * ./reboot.js). Its answer is told apart by its command name, so only
+     * for a command the queue never carries.
+     */
+    requestNow(commandPath, { timeoutMs = timing.heosRequestTimeoutMs } = {}) {
+      return sendAndAwait(commandPath, timeoutMs, currentDeadline());
+    },
     requestChain: Promise.resolve(),
   };
+
+  /** Send one command and resolve with its answer (see request()). */
+  function sendAndAwait(commandPath, timeoutMs, deadline) {
+    return new Promise((resolve, reject) => {
+      const command = String(commandPath).split('?')[0];
+      const left = timeLeft(deadline);
+      if (left <= 0) {
+        reject(deadlineError(deadline, command));
+        return;
+      }
+      const limitedByDeadline = left < timeoutMs;
+      const waitMs = Math.max(1, Math.min(timeoutMs, left));
+      const params = commandParams(commandPath);
+      const entry = {
+        command,
+        matches: (parsed) =>
+          ECHOED_PARAMS.every(
+            (key) =>
+              params[key] === undefined ||
+              parsed.message?.[key] === undefined ||
+              String(parsed.message[key]) === String(params[key]),
+          ),
+        resolve,
+        reject,
+        timer: setTimeout(() => {
+          pending.delete(entry);
+          reject(
+            limitedByDeadline
+              ? new DeadlineError(
+                  `${deadline.label} did not answer ${command} in time${ACTING_COMMANDS.has(command) ? ': the music may still start' : ': stopped there, nothing was started'}`,
+                )
+              : new Error(`${externalId}: no HEOS answer to ${command} within ${timeoutMs} ms`),
+          );
+        }, waitMs),
+      };
+      pending.add(entry);
+      if (!session.client.sendCommand(commandPath)) {
+        clearTimeout(entry.timer);
+        pending.delete(entry);
+        const error = new Error(`${externalId}: HEOS is not connected`);
+        error.notSent = true;
+        reject(error);
+      }
+    });
+  }
 
   // Requests waiting for their answer (session.request).
   const pending = new Set();
@@ -390,6 +405,10 @@ export function openHeosSession(
     port,
     reconnectIntervalSeconds: config.reconnect_interval_seconds,
     quietError: () => expectedDisconnect?.() === true,
+    // A reboot asked from Gladys: retried at a fixed, short pace (the usual
+    // backoff grows to 2 min) so HEOS is picked up soon after it is back.
+    reconnectDelayMs: () =>
+      expectedDisconnect?.() === true ? timing.heosRebootRetryMs : undefined,
     onConnect: () => {
       logger.debug(`${externalId}: HEOS CLI connected, looking up this receiver's player id`);
       session.client.sendCommand(buildGetPlayersCommand());

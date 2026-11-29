@@ -17,12 +17,17 @@ import {
 } from '../src/devices/reboot.js';
 import { HEOS_MATCH, openHeosSession } from '../src/devices/heos-session.js';
 import { onSetValue } from '../src/devices/commands.js';
+import { connectDevice, disconnectDevice } from '../src/devices/session.js';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { setSource } from '../src/devices/control.js';
 import { FEATURE, featureExternalId, buildFeatures } from '../src/devices/features.js';
 import { runTestConnectionAction } from '../src/devices/actions.js';
 import {
   __clearConnectionsForTesting,
   __setConnectionForTesting,
+  getHeos as __getHeos,
   __setHeosConnectionForTesting,
   __setTimingForTesting,
   setSession,
@@ -195,8 +200,52 @@ test('two reboots fired at once (scene and dashboard) send one command', async (
     results.map((r) => r.status),
     ['fulfilled', 'rejected'],
   );
-  assert.match(results[1].reason.message, /already in progress/);
+  assert.match(results[1].reason.message, /already being sent, nothing sent/);
   assert.deepEqual(heos.sent, ['system/reboot']);
+});
+
+test('two Gladys devices of one receiver (same host) share the reboot and its pause', async () => {
+  const { heos, gladys, clock } = setup();
+  const other = createFakeHeosSession(7);
+  __setConnectionForTesting('avr:manual', createFakeTelnetClient());
+  __setHeosConnectionForTesting('avr:manual', other);
+  setSession('avr:manual', { host: '127.0.0.1', device: { external_id: 'avr:manual' } });
+  for (const id of [ID, 'avr:manual']) {
+    reportHealth(gladys, id, { telnetUp: true, host: '127.0.0.1', port: 23 });
+  }
+  gladys.transports.length = 0;
+  await rebootHeos(gladys, ID, { readConfig: allowed });
+  await assert.rejects(
+    () => rebootHeos(gladys, 'avr:manual', { readConfig: allowed }),
+    /already in progress/,
+  );
+  assert.equal(isHeosRebooting('avr:manual'), true);
+  assert.deepEqual(
+    gladys.transports.map((t) => t.external_id).sort(),
+    [ID, 'avr:manual'].sort(),
+    'both badges say rebooting',
+  );
+  noteHeosMatch(gladys, 'avr:manual', HEOS_MATCH.NONE);
+  noteHeosMatch(gladys, 'avr:manual', HEOS_MATCH.MATCHED);
+  assert.equal(isHeosRebooting(ID), false);
+  clock.advance(60_000);
+  await assert.rejects(() => rebootHeos(gladys, 'avr:manual', { readConfig: allowed }), /wait/);
+  assert.deepEqual(heos.sent, ['system/reboot']);
+  assert.deepEqual(other.sent, []);
+});
+
+test('disconnectDevice: a reopened session keeps the reboot in progress, a deleted device forgets it', async () => {
+  const { gladys, heos } = setup();
+  await rebootHeos(gladys, ID, { readConfig: allowed });
+  disconnectDevice(ID, { keepSaved: true });
+  setup({ heos });
+  assert.equal(isHeosRebooting(ID), true, 'still in progress after a reopen');
+  await assert.rejects(() => rebootHeos(gladys, ID, { readConfig: allowed }), /in progress/);
+  disconnectDevice(ID);
+  setup({ heos });
+  assert.equal(heosRebootState(ID), null);
+  await rebootHeos(gladys, ID, { readConfig: allowed });
+  assert.deepEqual(heos.sent, ['system/reboot', 'system/reboot']);
 });
 
 test('HEOS not connected, or lost while the setting was read: refused, nothing sent', async () => {
@@ -292,6 +341,8 @@ test('"Test connection" says HEOS is rebooting while it is', async () => {
 test('forgetReboot: a reopened session keeps the pause, a deleted device loses it', async () => {
   const { gladys } = setup();
   await rebootHeos(gladys, ID, { readConfig: allowed });
+  noteHeosMatch(gladys, ID, HEOS_MATCH.NONE);
+  noteHeosMatch(gladys, ID, HEOS_MATCH.MATCHED);
   forgetReboot(ID, { keepCooldown: true });
   assert.equal(isHeosRebooting(ID), false);
   await assert.rejects(() => rebootHeos(gladys, ID, { readConfig: allowed }), /was rebooted/);
@@ -365,7 +416,8 @@ function openSession(gladys, fake, matches) {
     {
       host: '127.0.0.1',
       zone: 'main',
-      // The reconnect backoff floor is 1 s (src/denon/telnet.js).
+      // The reconnect backoff floor is 1 s (src/denon/telnet.js): a
+      // reconnection faster than that proves the reboot pace is used.
       config: normalizeConfig({ reconnect_interval_seconds: 1 }),
       isTelnetConnected: () => true,
       port: fake.port,
@@ -383,6 +435,7 @@ function openSession(gladys, fake, matches) {
 }
 
 test('real socket: HEOS answers, drops, the session reconnects and re-matches; Telnet keeps working meanwhile', async (t) => {
+  __setTimingForTesting({ heosRebootRetryMs: 150 });
   const fake = await startRebootingHeos();
   const gladys = createFakeGladys();
   const matches = [];
@@ -424,11 +477,14 @@ test('real socket: HEOS answers, drops, the session reconnects and re-matches; T
     /already in progress/,
   );
 
-  // The existing reconnect (1 s backoff) brings HEOS back and re-matches it.
+  // The reconnect at the reboot pace (150 ms here, under the 1 s backoff
+  // floor) brings HEOS back and re-matches it.
+  const droppedAt = performance.now();
   for (let i = 0; i < 300 && session.pid == null; i += 1) {
     await tick(10);
   }
   assert.equal(session.pid, 77, 'matched again after the reconnect');
+  assert.ok(performance.now() - droppedAt < 800, 'reconnected at the reboot pace, not the backoff');
   assert.equal(fake.connections(), 2);
   assert.deepEqual(matches, [HEOS_MATCH.MATCHED, HEOS_MATCH.NONE, HEOS_MATCH.MATCHED]);
   assert.equal(isHeosRebooting(ID), false);
@@ -481,8 +537,8 @@ test('real socket: HEOS refuses (result=fail): the error names it, the slot is g
   assert.deepEqual(gladys.transports.at(-1)?.degraded, undefined, 'no rebooting badge left');
 });
 
-test('real socket: no answer at all keeps the reboot in progress after the wait', async (t) => {
-  __setTimingForTesting({ heosRebootAnswerMs: 50 });
+test('real socket: no answer and the connection still up = "sent, not confirmed", short pause', async (t) => {
+  __setTimingForTesting({ heosRebootAnswerMs: 100, heosRebootUnconfirmedCooldownMs: 300 });
   const fake = await startRebootingHeos({ answer: false, dropAfterMs: 10_000 });
   const gladys = createFakeGladys();
   const matches = [];
@@ -494,7 +550,118 @@ test('real socket: no answer at all keeps the reboot in progress after the wait'
   for (let i = 0; i < 100 && session.pid == null; i += 1) {
     await tick(10);
   }
+  reportHealth(gladys, ID, { telnetUp: true, host: '127.0.0.1', port: 23 });
+  const startedAt = performance.now();
   await rebootHeos(gladys, ID, { readConfig: allowed });
-  assert.equal(isHeosRebooting(ID), true);
+  const took = performance.now() - startedAt;
+  assert.ok(took >= 90 && took < 1_000, `the answer wait is the configured one (${took} ms)`);
   assert.equal(fake.received.filter((line) => line === 'heos://system/reboot').length, 1);
+  assert.equal(isHeosRebooting(ID), false, 'not held in progress');
+  assert.equal(heosRebootState(ID).inProgress, false);
+  assert.deepEqual(gladys.transports.at(-1), { external_id: ID, transport: 'local' });
+  await assert.rejects(() => rebootHeos(gladys, ID, { readConfig: allowed }), /wait 1 s/);
+  await tick(350);
+  await rebootHeos(gladys, ID, { readConfig: allowed });
+  assert.equal(fake.received.filter((line) => line === 'heos://system/reboot').length, 2);
+});
+
+test('real socket (r1 B1): a HEOS request left unanswered does not hold the reboot back', async (t) => {
+  __setTimingForTesting({ heosRebootAnswerMs: 200 });
+  const fake = await startRebootingHeos();
+  const gladys = createFakeGladys();
+  const matches = [];
+  const session = openSession(gladys, fake, matches);
+  t.after(() => {
+    session.stop();
+    fake.close();
+  });
+  for (let i = 0; i < 100 && session.pid == null; i += 1) {
+    await tick(10);
+  }
+  // A browse the fake never answers: the queue is held for 15 s.
+  const stuck = session.request('browse/get_music_sources');
+  stuck.catch(() => {});
+  await tick(20);
+  assert.ok(fake.received.includes('heos://browse/get_music_sources'));
+
+  const pressedAt = performance.now();
+  await rebootHeos(gladys, ID, { readConfig: allowed });
+  const answeredAt = performance.now() - pressedAt;
+  assert.ok(answeredAt < 500, `the action returns at once (${answeredAt} ms)`);
+  assert.equal(
+    fake.received.filter((line) => line === 'heos://system/reboot').length,
+    1,
+    'sent while the queue is held',
+  );
+  assert.equal(isHeosRebooting(ID), true);
+  for (let i = 0; i < 100 && session.pid != null; i += 1) {
+    await tick(10);
+  }
+  assert.equal(session.pid, null, 'the socket dropped: the reboot happened');
+});
+
+// --- The full session wiring (src/devices/session.js) ------------------------
+
+test('full session: the reboot ends by the HEOS match of session.js, the badge survives a reopen', async (t) => {
+  // connectDevice() reads Deviceinfo.xml and /data (./power.js): neither here.
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'denon-reboot-'));
+  const env = { ...process.env };
+  process.env.DENON_DEVICEINFO_PORTS = '';
+  process.env.DENON_POWER_FILE = path.join(dir, 'power-modes.json');
+  __setTimingForTesting({ heosRebootRetryMs: 150, powerProbeMs: 50, powerProbeRetryMs: 50 });
+  const telnetServer = net.createServer((socket) => socket.write('ZMON\r'));
+  const telnetPort = await new Promise((resolve) =>
+    telnetServer.listen(0, '127.0.0.1', () => resolve(telnetServer.address().port)),
+  );
+  const fake = await startRebootingHeos();
+  process.env.DENON_HEOS_PORT = String(fake.port);
+  const gladys = createFakeGladys();
+  const device = {
+    external_id: ID,
+    name: 'Salon',
+    params: [{ name: 'IP_ADDRESS', value: '127.0.0.1' }],
+  };
+  const config = normalizeConfig({ port: telnetPort, reconnect_interval_seconds: 1 });
+  t.after(async () => {
+    disconnectDevice(ID);
+    telnetServer.close();
+    fake.close();
+    process.env.DENON_DEVICEINFO_PORTS = env.DENON_DEVICEINFO_PORTS ?? '';
+    process.env.DENON_POWER_FILE = env.DENON_POWER_FILE ?? '';
+    process.env.DENON_HEOS_PORT = env.DENON_HEOS_PORT ?? '';
+    await fs.rm(dir, { recursive: true, force: true });
+  });
+  connectDevice(gladys, device, config);
+  const heosOf = () => __getHeos(ID);
+  for (let i = 0; i < 200 && heosOf()?.pid == null; i += 1) {
+    await tick(10);
+  }
+  assert.equal(heosOf().pid, 77);
+
+  await rebootHeos(gladys, ID, { readConfig: allowed });
+  for (let i = 0; i < 200 && heosOf()?.pid != null; i += 1) {
+    await tick(10);
+  }
+  assert.equal(heosOf().pid, null, 'dropped');
+  assert.equal(isHeosRebooting(ID), true);
+  assert.match(gladys.transports.at(-1).message.en, /HEOS is rebooting/);
+
+  // Reopened during the outage (zone or port changed): still rebooting.
+  disconnectDevice(ID, { keepSaved: true });
+  gladys.transports.length = 0;
+  connectDevice(
+    gladys,
+    device,
+    normalizeConfig({ port: telnetPort, reconnect_interval_seconds: 1, zone: 'zone2' }),
+  );
+  for (let i = 0; i < 300 && heosOf()?.pid == null; i += 1) {
+    await tick(10);
+  }
+  assert.equal(heosOf().pid, 77, 'matched again by the new session');
+  assert.equal(isHeosRebooting(ID), false, 'ended by session.js telling the match');
+  assert.ok(
+    gladys.transports.some((entry) => entry.message?.en.includes('HEOS is rebooting')),
+    'the reopened session reported the rebooting badge',
+  );
+  assert.deepEqual(gladys.transports.at(-1), { external_id: ID, transport: 'local' });
 });

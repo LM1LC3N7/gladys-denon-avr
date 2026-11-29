@@ -282,18 +282,27 @@ setting is read again from Gladys right before every send: unticked, the action 
 send nothing and say so in the logs ("nothing sent"). What happens next:
 
 - the HEOS connection drops (expected); the device badge takes the orange dot with "HEOS is
-  rebooting" instead of an error, and **Test connection** says it too; the usual reconnection
-  (10 s after the drop, then 20 s, 30 s…) picks HEOS up as soon as it answers and matches the player again: the badge goes
-  back to normal on its own. If HEOS is not matched again within 3 minutes, the badge shows the
-  real state ("only Telnet answers", or unreachable);
+  rebooting" instead of an error, and **Test connection** says it too; the reconnection is tried
+  every 10 s while this reboot is in progress (instead of the usual delay growing by 10 s up to
+  2 min) and picks HEOS up as soon as it answers and matches the player again: the badge goes
+  back to normal on its own, even if the zone or the port were changed meanwhile. If HEOS is not
+  matched again within 3 minutes, the badge shows the real state ("only Telnet answers", or
+  unreachable);
 - the Denon control (port 23: power, volume, inputs, sound modes, remote keys) keeps working
   meanwhile, on a receiver; a HEOS speaker (Denon Home) is entirely unavailable during its reboot;
-- **one reboot at a time** per receiver: while one is in progress, or less than 2 minutes after
+- **one reboot at a time** per receiver (two Gladys devices of the same receiver, one discovered
+  and one by manual IP, share that count): while one is in progress, or less than 2 minutes after
   the previous one was sent, the action is refused without sending anything (the message says how
-  long to wait). Two triggers at once (a scene and the dashboard) send one command;
-- the integration waits up to 5 s for the HEOS answer; HEOS answers `success` (or drops the
-  connection before answering, which counts the same); a HEOS refusal (`fail`) fails the action
-  with its reason and does not count as a reboot.
+  long to wait). Two triggers at once (a scene and the dashboard) send one command. The button
+  fires whatever value it receives (a "Control a device" scene setting it to 0 reboots too: a
+  push button, not a state);
+- the command goes out at once, without waiting for the HEOS requests already in flight (a Qobuz
+  browse a stuck HEOS never answers does not hold it back), and the integration waits up to 3 s
+  for its answer: HEOS answers `success`, or drops the connection before answering (which counts
+  the same). With no answer and the HEOS connection still open, the reboot is "sent, not
+  confirmed" (a warning line in the logs): the badge does not say "rebooting" and another try is
+  allowed after 30 s. A HEOS refusal (`fail`) fails the action with its reason and does not count
+  as a reboot.
 
 What this integration does not know, for lack of measuring it on a real receiver: the exact
 length of the outage per model, and whether the receiver's other zones playing HEOS are cut too

@@ -311,19 +311,28 @@ sent »). Ce qui se passe ensuite :
 
 - la connexion HEOS se coupe (c'est attendu) ; le badge de l'appareil passe au point orange avec
   « HEOS redémarre » au lieu d'une erreur, et **Tester la connexion** le dit aussi ; la
-  reconnexion habituelle (toutes les 10 s) reprend HEOS dès qu'il répond et retrouve le lecteur :
-  le badge redevient normal tout seul. Si HEOS n'est pas retrouvé au bout de 3 minutes, le badge
-  montre l'état réel (« seul le Telnet répond », ou injoignable) ;
+  reconnexion est tentée toutes les 10 s tant que ce redémarrage est en cours (au lieu du délai
+  habituel qui s'allonge de 10 s en 10 s jusqu'à 2 min) et reprend HEOS dès qu'il répond et
+  retrouve le lecteur : le badge redevient normal tout seul, même si la zone ou le port ont été
+  changés entre-temps. Si HEOS n'est pas retrouvé au bout de 3 minutes, le badge montre l'état
+  réel (« seul le Telnet répond », ou injoignable) ;
 - le contrôle Denon (port 23 : marche/veille, volume, entrées, modes son, télécommande) continue
   de fonctionner pendant ce temps, sur un ampli ; une enceinte HEOS (Denon Home) est, elle,
   entièrement indisponible le temps du redémarrage ;
-- **un seul redémarrage à la fois** par ampli : tant qu'un redémarrage est en cours, ou moins de
-  2 minutes après l'envoi du précédent, l'action est refusée sans rien envoyer (le message indique
-  combien de temps attendre). Deux déclenchements simultanés (une scène et le tableau de bord)
-  n'envoient qu'une commande ;
-- l'intégration attend la réponse de HEOS jusqu'à 5 s ; HEOS répond `success` (ou coupe la
-  connexion avant d'avoir répondu, ce qui vaut pareil) ; un refus de HEOS (`fail`) fait échouer
-  l'action avec son motif et ne compte pas comme un redémarrage.
+- **un seul redémarrage à la fois** par ampli (deux appareils Gladys sur le même ampli, l'un
+  découvert, l'autre par IP manuelle, partagent ce compte) : tant qu'un redémarrage est en cours,
+  ou moins de 2 minutes après l'envoi du précédent, l'action est refusée sans rien envoyer (le
+  message indique combien de temps attendre). Deux déclenchements simultanés (une scène et le
+  tableau de bord) n'envoient qu'une commande. Le bouton se déclenche quelle que soit la valeur
+  reçue (une scène « Contrôler un appareil » qui le met à 0 redémarre aussi : c'est un bouton
+  poussoir, pas un état) ;
+- la commande part aussitôt, sans attendre les requêtes HEOS déjà en cours (une navigation Qobuz
+  qu'un HEOS bloqué ne répond jamais ne la retient pas), et l'intégration attend sa réponse
+  jusqu'à 3 s : HEOS répond `success`, ou coupe la connexion avant d'avoir répondu (ce qui vaut
+  pareil). Sans réponse et avec la connexion HEOS toujours ouverte, le redémarrage est « envoyé,
+  sans confirmation » (ligne d'avertissement dans les logs) : le badge ne dit pas « redémarre »
+  et un nouvel essai est permis après 30 s. Un refus de HEOS (`fail`) fait échouer l'action avec
+  son motif et ne compte pas comme un redémarrage.
 
 Ce que cette intégration ne sait pas, faute de l'avoir mesuré sur un vrai ampli : la durée exacte
 de la coupure selon le modèle, et si les autres zones de l'ampli qui jouent HEOS sont coupées

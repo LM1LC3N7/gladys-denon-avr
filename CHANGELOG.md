@@ -20,7 +20,10 @@ the notes of the version's GitHub Release.
   sent. A reboot stops the music and takes HEOS away for about a minute; the device badge says
   "HEOS is rebooting" meanwhile instead of an error, the usual reconnection brings HEOS back,
   and the Denon control (power, volume, inputs) keeps working. One reboot at a time per
-  receiver, then 2 minutes before the next; a HEOS refusal fails the action with its reason.
+  receiver, then 2 minutes before the next (30 s when HEOS neither answered nor dropped: "sent,
+  not confirmed"); a HEOS refusal fails the action with its reason. The command goes out at once,
+  without waiting for a HEOS request a stuck module never answers, and HEOS is reconnected every
+  10 s while the reboot is in progress.
 
 ### Changed
 

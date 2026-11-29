@@ -306,6 +306,12 @@ export function connectDevice(gladys, device, config) {
       reportHealth(gladys, externalId, { powerUnconfirmed, host, port }),
   });
 
+  // A session reopened during a HEOS reboot asked from Gladys (zone or
+  // port changed, review r1 m4): the badge keeps saying so.
+  if (isHeosRebooting(externalId)) {
+    reportHealth(gladys, externalId, { heosRebooting: true, host, port });
+  }
+
   heos = openHeosSession(gladys, device, {
     host,
     zone,
@@ -376,7 +382,8 @@ export function disconnectDevice(externalId, { keepSaved = false } = {}) {
   cancelAnnouncement(externalId);
   forgetVolume(externalId);
   forgetPower(externalId);
-  // The pause between two HEOS reboots outlives a reopened session.
+  // A reopened session keeps the HEOS reboot in progress and the pause
+  // between two reboots; a deleted device forgets them.
   forgetReboot(externalId, { keepCooldown: keepSaved });
   if (!keepSaved) {
     forgetSavedPower(externalId);

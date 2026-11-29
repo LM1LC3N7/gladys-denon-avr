@@ -98,7 +98,12 @@ const DEFAULT_TIMING = Object.freeze({
   // system/reboot is awaited (it may never come: the socket drops).
   heosRebootCooldownMs: 120_000,
   heosRebootMaxMs: 180_000,
-  heosRebootAnswerMs: 5_000,
+  // Under the 5 s Gladys waits for a device command.
+  heosRebootAnswerMs: 3_000,
+  // Sent but neither answered nor followed by a drop: a shorter pause.
+  heosRebootUnconfirmedCooldownMs: 30_000,
+  // The HEOS reconnect pace while a reboot is in progress.
+  heosRebootRetryMs: 10_000,
 });
 
 export const timing = { ...DEFAULT_TIMING };

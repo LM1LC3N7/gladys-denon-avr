@@ -30,6 +30,8 @@ import { HEOS_PORT, parseMessage } from './protocol.js';
  * @param {(consecutiveFailures: number) => void} [opts.onDisconnect]
  * @param {(err: Error) => boolean} [opts.quietError] true for a socket error
  *   the owner expects (HEOS rebooting on request): logged at info, not warn.
+ * @param {(consecutiveFailures: number) => number | undefined} [opts.reconnectDelayMs]
+ *   overrides the reconnect backoff when it returns a number (same reboot).
  * @returns {{ sendCommand(commandPath: string): boolean, isConnected(): boolean, stop(): void }}
  */
 export function createHeosClient({
@@ -40,6 +42,7 @@ export function createHeosClient({
   onConnect,
   onDisconnect,
   quietError,
+  reconnectDelayMs,
 }) {
   const telnet = createTelnetClient({
     host,
@@ -48,6 +51,7 @@ export function createHeosClient({
     lineTerminator: '\r\n',
     loggerName: 'heos-cli',
     quietError,
+    reconnectDelayMs,
     onLine: (line) => {
       const parsed = parseMessage(line);
       if (parsed) {
