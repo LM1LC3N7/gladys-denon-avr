@@ -215,3 +215,7 @@ check" output with an artist (lines "Qobuz check" of the logs) to replace the gu
 - m5: "Preferred service" setting misses Amazon, Pandora, SiriusXM.
 - m6: 1 s or less left for the acting step when the zone wakes from standby.
 - m7: the check button has no per-service deadline.
+
+## Next patch
+
+- Review minors: see `_lots/hors-lot/denon-heos-reboot-r2.md` (suppression d un appareil pendant la coupure, journal « reboot sent » avant un échec d envoi, coupure après 3 s sans réponse ; câblage index.js non testé).
