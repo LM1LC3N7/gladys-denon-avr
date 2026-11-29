@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-29
+
 ### Added
 
 - **Reboot HEOS** from Gladys, the fix for a Qobuz Connect (Spotify Connect, AirPlay) stuck on
@@ -283,7 +285,8 @@ the notes of the version's GitHub Release.
 The releases before this file was started are described by their GitHub
 Releases.
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.2.6...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.2.6...v1.3.0
 [1.2.6]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.2.5...v1.2.6
 [1.2.5]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.2.3...v1.2.4
