@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-03
+
 ### Security
 
 - `ws` 8.23.1 in the lock (GHSA-37g9-w4hg-h9qr, memory exhaustion from unbounded pong replies; dependency of the integration SDK).
@@ -289,7 +291,8 @@ the notes of the version's GitHub Release.
 The releases before this file was started are described by their GitHub
 Releases.
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.2.6...v1.3.0
 [1.2.6]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.2.5...v1.2.6
 [1.2.5]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.2.4...v1.2.5
