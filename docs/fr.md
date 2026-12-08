@@ -785,3 +785,5 @@ dossier de données de l'intégration (`/data/ad-breaks.json`, `/data/ad-jingles
      ne joue quels que soient l'entrée, l'alimentation, le volume ou l'état muet ; voir la section
      « Speak on a speaker » du README développeur pour la cause exacte). Si ça se reproduit avec
      une installation à jour, merci de le signaler.
+
+Denon and Marantz et leurs logos sont des marques de Harman International Industries, Incorporated. Cette intégration est non officielle, sans lien avec Harman International Industries, Incorporated ni approuvée par Harman International Industries, Incorporated.

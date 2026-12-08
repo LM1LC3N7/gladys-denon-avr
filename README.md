@@ -806,3 +806,5 @@ Honest status, so it's clear what "it works" actually rests on:
 ## License
 
 Apache-2.0
+
+Denon and Marantz and their logos are trademarks of Harman International Industries, Incorporated. This integration is unofficial and is not affiliated with, endorsed or sponsored by Harman International Industries, Incorporated.

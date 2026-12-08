@@ -133,6 +133,7 @@ check" output with an artist (lines "Qobuz check" of the logs) to replace the gu
      Zone 2 and Zone 3 never use `PW` commands.
 - 2026-10-30, power commands are re-queried after 2 s and followed for 5 s: no power report back
   turns the device badge degraded (not an error: the command may still have worked).
+- 2026-12-08 — Logo: forbidden; https://www.denon.com/en-us/support/terms-of-use.html (Harman): the names, logos and trademarks may not be used without prior written permission (same in https://www.marantz.com/en-ca/support/terms-of-use.html); holder read in the footers (© Harman International Industries, Incorporated). Note: cover is cover.jpg with scripts/cover.html (logo-cover.sh only handles cover.png), irrelevant here, no logo.
 
 ## Done in 1.2.1 (forum topic 10722, post 39)
 

@@ -723,3 +723,5 @@ integration's data folder (`/data/ad-breaks.json`, `/data/ad-jingles/`).
      never actually fetch, so nothing plays no matter the input, power, volume, or mute state; see
      the developer README's "Speak on a speaker" section for the root cause). If it still happens
      on an up-to-date install, please report it.
+
+Denon and Marantz and their logos are trademarks of Harman International Industries, Incorporated. This integration is unofficial and is not affiliated with, endorsed or sponsored by Harman International Industries, Incorporated.

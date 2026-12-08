@@ -10,6 +10,10 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Changed
+
+- Trademark notice for Denon and Marantz
+
 ## [1.3.1] - 2026-12-03
 
 ### Security
