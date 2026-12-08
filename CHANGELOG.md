@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-08
+
 ### Changed
 
 - Trademark notice for Denon and Marantz
@@ -295,7 +297,8 @@ the notes of the version's GitHub Release.
 The releases before this file was started are described by their GitHub
 Releases.
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.2.6...v1.3.0
 [1.2.6]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.2.5...v1.2.6
