@@ -10,6 +10,10 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Fixed
+
+- French trademark notice: "et" instead of "and" between the two brand names
+
 ## [1.3.2] - 2026-12-08
 
 ### Changed
