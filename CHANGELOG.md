@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-30
+
 ### Added
 
 - **Your own Qobuz playlists**: Qobuz in the Music box (and the "Play music" scene action) starts
@@ -318,7 +320,8 @@ the notes of the version's GitHub Release.
 The releases before this file was started are described by their GitHub
 Releases.
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.4...HEAD
+[1.3.4]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.0...v1.3.1
