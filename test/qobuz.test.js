@@ -364,6 +364,15 @@ test('only a refusal of My Playlists is ignored, never a deadline nor another co
   const receiver = qobuzReceiver({ myPlaylists: [['PL-MINE', 'Mine']] });
   let late = true;
   await connect(t, (command, params) => {
+    if (command === 'browse/browse' && late && !params.cid) {
+      // No library after My Playlists: nothing else would meet the deadline.
+      return [
+        {
+          payload: [{ container: 'yes', cid: 'DISCOVER', name: 'Discover', playable: 'no' }],
+          message: `sid=${params.sid}&returned=1&count=1`,
+        },
+      ];
+    }
     if (command === 'browse/browse' && late && params.cid === 'myplaylists-TYPE-container') {
       return receiver(command, params).map((reply) => ({ ...reply, delayMs: 400 }));
     }
@@ -377,7 +386,7 @@ test('only a refusal of My Playlists is ignored, never a deadline nor another co
     DeadlineError,
   );
   late = false;
-  await assert.rejects(listQobuzPlaylists(ID), HeosCommandError);
+  await assert.rejects(listQobuzPlaylists(ID, { refresh: true }), HeosCommandError);
 });
 
 test('an empty top level is never kept', async (t) => {
