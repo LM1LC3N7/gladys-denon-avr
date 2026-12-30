@@ -22,7 +22,13 @@ import {
   buildGetQueueCommand,
   buildPlayQueueCommand,
 } from '../heos/protocol.js';
-import { browseItems, criteriaOf, fold, parseLatestAlbumQuery } from '../heos/qobuz.js';
+import {
+  browseItems,
+  criteriaOf,
+  fold,
+  parseLatestAlbumQuery,
+  withQobuzMyPlaylists,
+} from '../heos/qobuz.js';
 import { decodeMediaId, encodeMediaId, latestAlbumMediaItem, toMediaItem } from '../heos/media.js';
 import { normalizeZone } from '../denon/protocol.js';
 import { HEOS_SOURCES, findService, isBrowsable, searchableCandidates } from '../heos/services.js';
@@ -163,7 +169,11 @@ export function createMusicHandlers(gladys, getConfig, { fetchFn } = {}) {
       if (media.kind === 'source') {
         // The top level of a source comes whole (no paging there).
         const page = await browsePage(heos, media.sid, null);
-        return slice(mediaItems(page.items, media.sid), offset, limit);
+        return slice(
+          mediaItems(withQobuzMyPlaylists(page.items, media.sid), media.sid),
+          offset,
+          limit,
+        );
       }
       if (!media.cid) {
         throw new Error(`"${media.name || parentId}" cannot be opened`);

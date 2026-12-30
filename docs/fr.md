@@ -362,13 +362,13 @@ HEOS »** (la seconde a un champ **Service** et un type de plus, **Radio** : une
 par exemple « FIP » dans TuneIn). Tout ce qui suit vaut pour les deux, et pour tout service qui
 sait chercher (TIDAL et Deezer suivent la même forme que Qobuz) :
 
-| Quoi jouer                 | Ce que fait l'action                                                                            |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| Playlist                   | cherche d'abord dans **vos** playlists Qobuz, puis dans le catalogue                            |
-| Album                      | cherche dans le catalogue ; le champ **Artiste** (facultatif) départage deux albums du même nom |
-| Dernier album d'un artiste | tapez l'artiste ; l'action prend sa dernière sortie (voir plus bas)                             |
-| Artiste                    | sa radio si HEOS en propose une, sinon ses titres populaires, sinon tous ses titres trouvés     |
-| Titre                      | cherche le morceau ; le champ **Artiste** choisit la bonne version                              |
+| Quoi jouer                 | Ce que fait l'action                                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Playlist                   | cherche d'abord dans **vos** playlists Qobuz (les vôtres et celles de votre bibliothèque), puis dans le catalogue |
+| Album                      | cherche dans le catalogue ; le champ **Artiste** (facultatif) départage deux albums du même nom                   |
+| Dernier album d'un artiste | tapez l'artiste ; l'action prend sa dernière sortie (voir plus bas)                                               |
+| Artiste                    | sa radio si HEOS en propose une, sinon ses titres populaires, sinon tous ses titres trouvés                       |
+| Titre                      | cherche le morceau ; le champ **Artiste** choisit la bonne version                                                |
 
 **File de lecture** : _Remplacer et jouer maintenant_ (par défaut), _Jouer ensuite_ ou _Ajouter à
 la fin_. Une radio joue toujours tout de suite (HEOS ne met pas une radio en file).
@@ -416,7 +416,9 @@ du tableau de bord :
   connectés dans l'application HEOS**, dans l'ordre de HEOS : Qobuz, TIDAL, Deezer, Amazon Music,
   SoundCloud, TuneIn, iHeartRadio, Napster, Pandora…, les serveurs de musique du réseau et l'USB
   (_Local Music_), l'historique (_History_) et les entrées (_AUX Input_, une entrée se lance comme
-  une radio). Chacun se parcourt comme dans l'application HEOS. Un service ajouté mais **non
+  une radio). Chacun se parcourt comme dans l'application HEOS. Dans Qobuz, **My Playlists** (en
+  premier) donne **vos propres playlists**, privées comprises, que HEOS ne montre pas ailleurs :
+  _Library > Playlists_ ne contient que les playlists ajoutées à votre bibliothèque. Un service ajouté mais **non
   connecté** n'apparaît pas : le bouton « Services HEOS et Qobuz : vérifier » le liste avec son
   état.
 - **Recherche** : artistes, albums, playlists, titres et radios, dans le **service préféré** choisi

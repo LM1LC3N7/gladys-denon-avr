@@ -49,6 +49,8 @@ import {
   parseOptions,
   pickByName,
   pickLatestAlbum,
+  QOBUZ_MY_PLAYLISTS_CID,
+  withQobuzMyPlaylists,
 } from '../heos/qobuz.js';
 import { ensureZoneReadyForHeos, requireHeos } from './control.js';
 import { registerResetHook, timing } from './registry.js';
@@ -215,7 +217,7 @@ export async function browseAll(heos, sid, cid, max) {
 export async function topLevel(externalId, heos, sid, { refresh = false } = {}) {
   return cached(topLevelCache, `${externalId}|${sid}`, refresh, async () => {
     const page = await browsePage(heos, sid, null);
-    return { items: page.items, options: page.options };
+    return { items: withQobuzMyPlaylists(page.items, sid), options: page.options };
   });
 }
 
@@ -238,7 +240,17 @@ export async function listServicePlaylists(externalId, service, { refresh = fals
   while (queue.length > 0 && opened.length < MAX_CONTAINERS && playlists.length < MAX_PLAYLISTS) {
     const container = queue.shift();
     opened.push(container.name);
-    const items = await browseAll(heos, source.sid, container.cid, MAX_PLAYLISTS);
+    let items;
+    try {
+      items = await browseAll(heos, source.sid, container.cid, MAX_PLAYLISTS);
+    } catch (err) {
+      // The hidden "My Playlists" is a guess HEOS may refuse (no account
+      // signed in, another firmware): the other containers still count.
+      if (container.cid !== QOBUZ_MY_PLAYLISTS_CID || err instanceof DeadlineError) {
+        throw err;
+      }
+      continue;
+    }
     const found = items.filter(isQueueableContainer);
     // In a "playlists" container every queueable container is a playlist
     // (HEOS may type it "container"); elsewhere (a library, the favorites)
