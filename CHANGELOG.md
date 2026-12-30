@@ -19,6 +19,12 @@ the notes of the version's GitHub Release.
   too. They play from the HEOS queue: the receiver's remote and the HEOS app skip tracks. A HEOS
   that refuses the container leaves the other playlists as they were.
 
+### Fixed
+
+- **Playlists missing for five minutes after a restart of the receiver**: HEOS answers empty lists
+  until it has loaded the music service. "Play from Qobuz" by name now uses such an answer without
+  keeping it, and reads the lists again next time.
+
 ## [1.3.3] - 2026-12-08
 
 ### Fixed
