@@ -332,7 +332,7 @@ follow the same shape as Qobuz):
 
 | What to play              | What the action does                                                                        |
 | ------------------------- | ------------------------------------------------------------------------------------------- |
-| Playlist                  | looks first in **your** Qobuz playlists, then in the catalog                                |
+| Playlist                  | looks first in **your** Qobuz playlists (your own and your library's), then in the catalog  |
 | Album                     | looks in the catalog; the optional **Artist** field tells two albums of the same name apart |
 | Latest album of an artist | type the artist; the action takes its latest release (see below)                            |
 | Artist                    | its radio when HEOS offers one, else its popular tracks, else every track found by its name |
@@ -379,7 +379,9 @@ With Gladys 5.3 or newer, the receiver is a real music player in the dashboard *
 - **Catalog**: _HEOS Favorites_, _HEOS Playlists_, then **every service signed in in the HEOS
   app**, in HEOS' order: Qobuz, TIDAL, Deezer, Amazon Music, SoundCloud, TuneIn, iHeartRadio,
   Napster, Pandora…, the network music servers and USB (_Local Music_), _History_ and the inputs
-  (_AUX Input_, an input plays like a radio). Each is browsed as in the HEOS app. A service added
+  (_AUX Input_, an input plays like a radio). Each is browsed as in the HEOS app. In Qobuz,
+  **My Playlists** (first) holds **your own playlists**, private ones included, which HEOS shows
+  nowhere else: _Library > Playlists_ only holds the playlists added to your library. A service added
   but **not signed in** is not shown: the "HEOS services and Qobuz: check" button lists it with its
   state.
 - **Search**: artists, albums, playlists, tracks and radios, in the **preferred service** chosen in

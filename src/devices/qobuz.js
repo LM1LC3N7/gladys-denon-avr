@@ -49,6 +49,8 @@ import {
   parseOptions,
   pickByName,
   pickLatestAlbum,
+  QOBUZ_MY_PLAYLISTS_CID,
+  withQobuzMyPlaylists,
 } from '../heos/qobuz.js';
 import { ensureZoneReadyForHeos, requireHeos } from './control.js';
 import { registerResetHook, timing } from './registry.js';
@@ -211,12 +213,27 @@ export async function browseAll(heos, sid, cid, max) {
   return items.slice(0, max);
 }
 
-/** The top level of a source and its options (cached): `{ items, options }`. */
+/**
+ * The top level of a source and its options (cached): `{ items, options, loaded }`,
+ * `loaded` false when HEOS answered an empty level.
+ */
 export async function topLevel(externalId, heos, sid, { refresh = false } = {}) {
-  return cached(topLevelCache, `${externalId}|${sid}`, refresh, async () => {
-    const page = await browsePage(heos, sid, null);
-    return { items: page.items, options: page.options };
-  });
+  const key = `${externalId}|${sid}`;
+  const entry = topLevelCache.get(key);
+  if (!refresh && fresh(entry)) {
+    return entry.value;
+  }
+  const page = await browsePage(heos, sid, null);
+  const loaded = page.items.length > 0;
+  const value = { items: withQobuzMyPlaylists(page.items, sid), options: page.options, loaded };
+  // Just after a restart HEOS answers "nothing" until it has loaded the
+  // service: an empty answer is used, never kept.
+  if (loaded) {
+    topLevelCache.set(key, { value, at: Date.now() });
+  } else {
+    topLevelCache.delete(key);
+  }
+  return value;
 }
 
 /**
@@ -231,14 +248,28 @@ export async function listServicePlaylists(externalId, service, { refresh = fals
     return entry.value;
   }
   const heos = requireHeos(externalId, `use ${source.label}`);
-  const top = (await topLevel(externalId, heos, source.sid, { refresh })).items;
+  const { items: top, loaded } = await topLevel(externalId, heos, source.sid, { refresh });
   const playlists = top.filter(isQueueableContainer).filter((item) => item.type === 'playlist');
   const opened = [];
   const queue = libraryContainers(top);
+  // A level or a container empty or refused: maybe HEOS still loading after a restart.
+  let complete = loaded;
   while (queue.length > 0 && opened.length < MAX_CONTAINERS && playlists.length < MAX_PLAYLISTS) {
     const container = queue.shift();
     opened.push(container.name);
-    const items = await browseAll(heos, source.sid, container.cid, MAX_PLAYLISTS);
+    let items;
+    try {
+      items = await browseAll(heos, source.sid, container.cid, MAX_PLAYLISTS);
+    } catch (err) {
+      // The hidden "My Playlists" is a guess HEOS may refuse (no account
+      // signed in, another firmware): the other containers still count.
+      if (container.cid !== QOBUZ_MY_PLAYLISTS_CID || err instanceof DeadlineError) {
+        throw err;
+      }
+      complete = false;
+      continue;
+    }
+    complete &&= items.length > 0;
     const found = items.filter(isQueueableContainer);
     // In a "playlists" container every queueable container is a playlist
     // (HEOS may type it "container"); elsewhere (a library, the favorites)
@@ -258,7 +289,12 @@ export async function listServicePlaylists(externalId, service, { refresh = fals
     opened,
     playlists: unique.slice(0, MAX_PLAYLISTS),
   };
-  playlistCache.set(key, { value, at: Date.now() });
+  // An incomplete list is used, never kept: the next call reads it again.
+  if (complete) {
+    playlistCache.set(key, { value, at: Date.now() });
+  } else {
+    playlistCache.delete(key);
+  }
   return value;
 }
 

@@ -192,6 +192,43 @@ test('the root of a receiver listing no service: the HEOS lists only', async (t)
   );
 });
 
+test("Qobuz's hidden My Playlists lists the user's own playlists, played in the HEOS queue", async (t) => {
+  const fake = await connectFakeHeos(
+    t,
+    ID,
+    qobuzReceiver({ myPlaylists: [['53596667-TYPE-playlist', 'OuiFM Like']] }),
+  );
+  const { music } = setup();
+  const root = await music.browse(DEVICE, { parentId: null, offset: 0, limit: 50 });
+  const qobuz = root.items.find((item) => item.title === 'Qobuz');
+  const top = await music.browse(DEVICE, { parentId: qobuz.id, offset: 0, limit: 50 });
+  const mine = top.items[0];
+  assert.equal(mine.title, 'My Playlists');
+  assert.equal(mine.playable, false, 'a folder, never queued whole');
+  const playlists = await music.browse(DEVICE, { parentId: mine.id, offset: 0, limit: 50 });
+  assert.ok(
+    sentOf(fake, 'browse/browse').at(-1).endsWith('cid=myplaylists-TYPE-container&range=0,49'),
+  );
+  assert.deepEqual(
+    playlists.items.map((item) => [item.title, item.type, item.playable]),
+    [['OuiFM Like', 'playlist', true]],
+  );
+  assertValid(playlists.items);
+  await music.play(DEVICE, { id: playlists.items[0].id, type: 'playlist' }, 'replace');
+  assert.deepEqual(sentOf(fake, 'browse/add_to_queue'), [
+    `heos://browse/add_to_queue?pid=${PID}&sid=${QOBUZ}&cid=53596667-TYPE-playlist&aid=4`,
+  ]);
+});
+
+test('another service gets no My Playlists', async (t) => {
+  await connectFakeHeos(t, ID, qobuzReceiver());
+  const { music } = setup();
+  const root = await music.browse(DEVICE, { parentId: null, offset: 0, limit: 50 });
+  const tunein = root.items.find((item) => item.title === 'TuneIn');
+  const top = await music.browse(DEVICE, { parentId: tunein.id, offset: 0, limit: 50 });
+  assert.ok(!top.items.some((item) => item.title === 'My Playlists'));
+});
+
 test('Qobuz is browsed level by level down to the playlists, played whatever their flag', async (t) => {
   const fake = await connectFakeHeos(t, ID, qobuzReceiver());
   const { gladys, music } = setup();
@@ -200,9 +237,9 @@ test('Qobuz is browsed level by level down to the playlists, played whatever the
   const top = await music.browse(DEVICE, { parentId: qobuz.id, offset: 0, limit: 50 });
   assert.deepEqual(
     top.items.map((item) => item.title),
-    ['Discover', 'Library'],
+    ['My Playlists', 'Discover', 'Library'],
   );
-  const library = await music.browse(DEVICE, { parentId: top.items[1].id, offset: 0, limit: 50 });
+  const library = await music.browse(DEVICE, { parentId: top.items[2].id, offset: 0, limit: 50 });
   assert.deepEqual(
     library.items.map((item) => item.title),
     ['Playlists', 'Albums', 'Artists'],

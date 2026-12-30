@@ -374,5 +374,77 @@
     "file": "src/devices/session.js",
     "from": "        noteHeosMatch(gladys, externalId, heosMatch);",
     "to": ""
+  },
+  {
+    "name": "qobuz: My Playlists not added to the top level read by name",
+    "file": "src/devices/qobuz.js",
+    "from": "items: withQobuzMyPlaylists(page.items, sid), options",
+    "to": "items: page.items, options"
+  },
+  {
+    "name": "qobuz: a refused My Playlists fails the whole list",
+    "file": "src/devices/qobuz.js",
+    "from": "if (container.cid !== QOBUZ_MY_PLAYLISTS_CID || err instanceof DeadlineError) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "qobuz: a deadline on My Playlists swallowed",
+    "file": "src/devices/qobuz.js",
+    "from": "if (container.cid !== QOBUZ_MY_PLAYLISTS_CID || err instanceof DeadlineError) {",
+    "to": "if (container.cid !== QOBUZ_MY_PLAYLISTS_CID) {"
+  },
+  {
+    "name": "qobuz: another container refused is ignored",
+    "file": "src/devices/qobuz.js",
+    "from": "if (container.cid !== QOBUZ_MY_PLAYLISTS_CID || err instanceof DeadlineError) {",
+    "to": "if (err instanceof DeadlineError) {"
+  },
+  {
+    "name": "qobuz: the list kept after a refusal",
+    "file": "src/devices/qobuz.js",
+    "from": "      complete = false;\n",
+    "to": ""
+  },
+  {
+    "name": "qobuz: the list kept after an empty container",
+    "file": "src/devices/qobuz.js",
+    "from": "    complete &&= items.length > 0;\n",
+    "to": ""
+  },
+  {
+    "name": "qobuz: the list kept after an empty top level",
+    "file": "src/devices/qobuz.js",
+    "from": "  let complete = loaded;",
+    "to": "  let complete = true;"
+  },
+  {
+    "name": "qobuz: an empty top level kept",
+    "file": "src/devices/qobuz.js",
+    "from": "  if (loaded) {\n    topLevelCache.set",
+    "to": "  if (true) {\n    topLevelCache.set"
+  },
+  {
+    "name": "qobuz: a complete list never kept",
+    "file": "src/devices/qobuz.js",
+    "from": "  if (complete) {",
+    "to": "  if (false) {"
+  },
+  {
+    "name": "qobuz: My Playlists on every service",
+    "file": "src/heos/qobuz.js",
+    "from": "Number(sid) !== QOBUZ_SID || items.some",
+    "to": "items.some"
+  },
+  {
+    "name": "qobuz: My Playlists twice",
+    "file": "src/heos/qobuz.js",
+    "from": " || items.some((item) => item.cid === QOBUZ_MY_PLAYLISTS_CID)",
+    "to": ""
+  },
+  {
+    "name": "music: My Playlists not in the browser",
+    "file": "src/devices/music.js",
+    "from": "mediaItems(withQobuzMyPlaylists(page.items, media.sid), media.sid)",
+    "to": "mediaItems(page.items, media.sid)"
   }
 ]

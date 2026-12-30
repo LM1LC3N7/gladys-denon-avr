@@ -28,11 +28,13 @@ import {
   pickCriteria,
   pickLatestAlbum,
   redact,
+  withQobuzMyPlaylists,
   sourceSummaries,
   yearOf,
 } from '../src/heos/qobuz.js';
 import { HeosCommandError } from '../src/devices/heos-session.js';
 import { playQobuz, listQobuzPlaylists, QobuzUnavailableError } from '../src/devices/qobuz.js';
+import { DeadlineError, runWithDeadline } from '../src/devices/deadline.js';
 import { runQobuzCheckAction } from '../src/devices/actions.js';
 import { createSceneActionHandlers } from '../src/scenes/actions.js';
 import {
@@ -254,6 +256,20 @@ test('the latest album: the most recent year, else the first listed', () => {
   );
 });
 
+test("Qobuz's hidden My Playlists is put first on Qobuz only, once", () => {
+  const top = browseItems([{ container: 'yes', cid: 'LIBRARY', name: 'Library' }]);
+  const qobuz = withQobuzMyPlaylists(top, '30');
+  assert.deepEqual(
+    qobuz.map((item) => [item.name, item.cid, item.container, item.playable]),
+    [
+      ['My Playlists', 'myplaylists-TYPE-container', true, false],
+      ['Library', 'LIBRARY', true, false],
+    ],
+  );
+  assert.deepEqual(withQobuzMyPlaylists(qobuz, 30), qobuz, 'never twice');
+  assert.equal(withQobuzMyPlaylists(top, 3), top, 'another service unchanged');
+});
+
 test('"latest album" requests are recognized in French and English', () => {
   assert.equal(parseLatestAlbumQuery('dernier album de Céline Dion'), 'Céline Dion');
   assert.equal(parseLatestAlbumQuery('Joue le dernier album de Céline Dion'), 'Céline Dion');
@@ -270,7 +286,7 @@ test('"latest album" requests are recognized in French and English', () => {
 // --- Against a fake HEOS CLI ---------------------------------------------------
 
 test('a playlist of the library (Library > Playlists), listed not playable, is queued anyway', async (t) => {
-  const fake = await connect(t, qobuzReceiver());
+  const fake = await connect(t, qobuzReceiver({ myPlaylists: [['PL-MINE', 'Mine']] }));
   const result = await playQobuz(ID, { kind: 'playlist', name: 'jazz DU matin' }, 'main');
   assert.deepEqual(result, {
     played: 'Jazz du matin',
@@ -290,6 +306,101 @@ test('a playlist of the library (Library > Playlists), listed not playable, is q
     sentOf(fake, 'browse/add_to_queue')[1],
     `heos://browse/add_to_queue?pid=${PID}&sid=${QOBUZ}&cid=PL-1002&aid=3`,
   );
+});
+
+test("the user's own playlist (hidden My Playlists) is found by name, without a search", async (t) => {
+  const fake = await connect(
+    t,
+    qobuzReceiver({ myPlaylists: [['53596667-TYPE-playlist', 'OuiFM Like']] }),
+  );
+  const result = await playQobuz(ID, { kind: 'playlist', name: 'ouifm like' }, 'main');
+  assert.deepEqual(result, {
+    played: 'OuiFM Like',
+    artist: '',
+    type: 'playlist',
+    method: 'library',
+  });
+  assert.deepEqual(sentOf(fake, 'browse/add_to_queue'), [
+    `heos://browse/add_to_queue?pid=${PID}&sid=${QOBUZ}&cid=53596667-TYPE-playlist&aid=4`,
+  ]);
+  assert.deepEqual(sentOf(fake, 'browse/search'), []);
+});
+
+test('a HEOS refusing My Playlists still lists the library playlists', async (t) => {
+  await connect(t, qobuzReceiver({ myPlaylists: 'refused' }));
+  const { playlists, opened } = await listQobuzPlaylists(ID, { refresh: true });
+  assert.deepEqual(
+    playlists.map((item) => item.name),
+    ['Jazz du matin', 'Café & Soirée'],
+  );
+  assert.ok(opened.includes('My Playlists'));
+});
+
+test('a list read while HEOS is still loading (empty container) is never kept', async (t) => {
+  // Just after a restart every container answers count=0, then fills.
+  const mine = [];
+  const fake = await connect(t, qobuzReceiver({ myPlaylists: mine }));
+  const names = async () => (await listQobuzPlaylists(ID)).playlists.map((item) => item.name);
+  assert.deepEqual(await names(), ['Jazz du matin', 'Café & Soirée']);
+  mine.push(['53596667-TYPE-playlist', 'OuiFM Like']);
+  assert.deepEqual(await names(), ['OuiFM Like', 'Jazz du matin', 'Café & Soirée']);
+  // Complete now: kept, not read a third time.
+  const browses = sentOf(fake, 'browse/browse').length;
+  await names();
+  assert.equal(sentOf(fake, 'browse/browse').length, browses);
+});
+
+test('a list read while HEOS refuses My Playlists is never kept', async (t) => {
+  const fake = await connect(t, qobuzReceiver({ myPlaylists: 'refused' }));
+  await listQobuzPlaylists(ID);
+  const refused = () =>
+    sentOf(fake, 'browse/browse').filter((line) => line.includes('myplaylists-TYPE-container'));
+  assert.equal(refused().length, 1);
+  await listQobuzPlaylists(ID);
+  assert.equal(refused().length, 2);
+});
+
+test('only a refusal of My Playlists is ignored, never a deadline nor another container', async (t) => {
+  const receiver = qobuzReceiver({ myPlaylists: [['PL-MINE', 'Mine']] });
+  let late = true;
+  await connect(t, (command, params) => {
+    if (command === 'browse/browse' && late && !params.cid) {
+      // No library after My Playlists: nothing else would meet the deadline.
+      return [
+        {
+          payload: [{ container: 'yes', cid: 'DISCOVER', name: 'Discover', playable: 'no' }],
+          message: `sid=${params.sid}&returned=1&count=1`,
+        },
+      ];
+    }
+    if (command === 'browse/browse' && late && params.cid === 'myplaylists-TYPE-container') {
+      return receiver(command, params).map((reply) => ({ ...reply, delayMs: 400 }));
+    }
+    if (command === 'browse/browse' && params.cid === 'LIB-PLAYLISTS') {
+      return [{ result: 'fail', message: 'eid=8&text=User not logged in' }];
+    }
+    return receiver(command, params);
+  });
+  await assert.rejects(
+    runWithDeadline(200, () => listQobuzPlaylists(ID)),
+    DeadlineError,
+  );
+  late = false;
+  await assert.rejects(listQobuzPlaylists(ID, { refresh: true }), HeosCommandError);
+});
+
+test('an empty top level is never kept', async (t) => {
+  let ready = false;
+  const receiver = qobuzReceiver({ myPlaylists: [['PL-MINE', 'Mine']] });
+  await connect(t, (command, params) =>
+    command === 'browse/browse' && !params.cid && !ready
+      ? [{ payload: [], message: `sid=${params.sid}&returned=0&count=0` }]
+      : receiver(command, params),
+  );
+  const names = async () => (await listQobuzPlaylists(ID)).playlists.map((item) => item.name);
+  assert.deepEqual(await names(), ['Mine'], 'what HEOS already gives');
+  ready = true;
+  assert.deepEqual(await names(), ['Mine', 'Jazz du matin', 'Café & Soirée']);
 });
 
 test('a playlist not in the library comes from the catalog search', async (t) => {
@@ -592,7 +703,7 @@ test('the check lists the first level and the playlists found', async (t) => {
   );
   assert.equal(
     check.fr.slice(check.fr.indexOf('Qobuz trouvé')),
-    "Qobuz trouvé (source HEOS 30). Premier niveau : Discover, Library. 2 playlists : Jazz du matin, Café & Soirée. Détails : lignes « Qobuz check » des logs de l'intégration.",
+    "Qobuz trouvé (source HEOS 30). Premier niveau : My Playlists, Discover, Library. 2 playlists : Jazz du matin, Café & Soirée. Détails : lignes « Qobuz check » des logs de l'intégration.",
   );
 });
 

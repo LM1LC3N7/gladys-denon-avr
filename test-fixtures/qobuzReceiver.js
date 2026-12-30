@@ -120,6 +120,9 @@ export function qobuzReceiver({
   topOptions,
   qobuz = true,
   services = true,
+  // The user's own playlists (hidden "My Playlists"): [cid, name] pairs, or
+  // 'refused' for a HEOS that does not open that container.
+  myPlaylists = [],
 } = {}) {
   return (command, params) => {
     if (overrides[command]) {
@@ -162,7 +165,7 @@ export function qobuzReceiver({
           },
         ];
       case 'browse/browse':
-        return otherBrowse(params, FAKE_PID) ?? browse(params, artist, topOptions);
+        return otherBrowse(params, FAKE_PID) ?? browse(params, artist, topOptions, myPlaylists);
       case 'browse/get_search_criteria':
         return (
           otherCriteria(params) ?? [
@@ -229,7 +232,7 @@ export function qobuzReceiver({
   };
 }
 
-function browse(params, artist, topOptions) {
+function browse(params, artist, topOptions, myPlaylists) {
   const page = (payload, extra = '') => [
     {
       payload,
@@ -289,6 +292,11 @@ function browse(params, artist, topOptions) {
         container('LIB-ALBUMS', 'Albums'),
         container('LIB-ARTISTS', 'Artists'),
       ]);
+    case 'myplaylists-TYPE-container':
+      // The user's own playlists: opened by HEOS, never listed at the top level.
+      return myPlaylists === 'refused'
+        ? [{ result: 'fail', message: 'eid=8&text=User not logged in' }]
+        : page(myPlaylists.map(([cid, name]) => playlist(cid, name)));
     case 'LIB-PLAYLISTS':
       return page([playlist('PL-1001', 'Jazz du matin'), playlist('PL-1002', 'Café & Soirée')]);
     case CELINE:

@@ -59,6 +59,38 @@ export function findQobuzSource(payload) {
   };
 }
 
+// Qobuz's "My Playlists": the playlists the signed-in account created, its
+// private ones included. HEOS opens this container but never lists it at the
+// top level (seen on an AVR-S960H, HEOS 3.139.175), and "Library > Playlists"
+// holds only the playlists added to the library, never the user's own.
+export const QOBUZ_MY_PLAYLISTS_CID = 'myplaylists-TYPE-container';
+
+/**
+ * The top level of a source with Qobuz's hidden "My Playlists" put first
+ * (browseItems() shape); any other source, or a level already listing it,
+ * unchanged.
+ */
+export function withQobuzMyPlaylists(items, sid) {
+  if (Number(sid) !== QOBUZ_SID || items.some((item) => item.cid === QOBUZ_MY_PLAYLISTS_CID)) {
+    return items;
+  }
+  const myPlaylists = {
+    name: 'My Playlists',
+    sid: null,
+    cid: QOBUZ_MY_PLAYLISTS_CID,
+    mid: null,
+    type: 'container',
+    container: true,
+    playable: false,
+    artist: '',
+    album: '',
+    albumId: null,
+    imageUrl: '',
+    year: null,
+  };
+  return [myPlaylists, ...items];
+}
+
 /** The names of the sources of a get_music_sources payload (for the diagnostics). */
 export function sourceNames(payload) {
   return Array.isArray(payload) ? payload.map((entry) => String(entry?.name ?? '?')) : [];
