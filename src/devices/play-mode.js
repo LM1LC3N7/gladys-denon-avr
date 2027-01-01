@@ -9,7 +9,8 @@
 // starts with, so a random one of the queue is asked for once it plays.
 //
 // Every step is a bonus on top of the music: short timeouts, and a failure is
-// logged, never thrown.
+// logged, never thrown. Only a stop asked since the launch (./takeover.js)
+// keeps the music from starting.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
@@ -20,51 +21,181 @@ import {
   buildSetPlayModeCommand,
   parsePlayMode,
 } from '../heos/protocol.js';
-import { timing } from './registry.js';
+import { HeosCommandError } from './heos-session.js';
+import { registerResetHook, timing } from './registry.js';
+import { TakeoverError } from './takeover.js';
 
 const logger = createLogger({ name: 'avr' });
 
-// The queue items the first track is picked from: one page of get_queue.
-const FIRST_TRACK_RANGE = [0, 99];
+// A get_queue answer holds 100 items at most (CLI spec); the first track is
+// picked among this many.
+const QUEUE_PAGE = 100;
+const MAX_QUEUE = 500;
 
-const ask = (heos, command) => heos.request(command, { timeoutMs: timing.playModeTimeoutMs });
+// external_id -> the shuffle last confirmed by HEOS. Two scenes at once take turns (`turns`), or both
+// would read the mode before either writes it.
+const modes = new Map();
+const turns = new Map();
+registerResetHook(() => {
+  modes.clear();
+  turns.clear();
+});
 
-/**
- * Set the shuffle (`on` | `off`) of one player, its repeat kept. Resolves the
- * shuffle now in place, or `failed` (logged) when it could not be set.
- */
-export async function applyShuffle(externalId, heos, wanted) {
-  try {
-    const mode = parsePlayMode((await ask(heos, buildGetPlayModeCommand(heos.pid))).message);
+function inTurn(externalId, run) {
+  const turn = (turns.get(externalId) ?? Promise.resolve()).then(run);
+  turns.set(
+    externalId,
+    turn.catch(() => {}),
+  );
+  return turn;
+}
+
+const ask = (heos, command, options) =>
+  heos.request(command, { timeoutMs: timing.playModeTimeoutMs, ...options });
+
+/** Set the shuffle (`on` | `off`) of one player, its repeat kept; throws when not confirmed. */
+function setShuffle(externalId, heos, wanted, watch, { again = false } = {}) {
+  return inTurn(externalId, async () => {
+    const options = again ? { beforeSend: watch.assertOurs } : {};
+    const mode = parsePlayMode(
+      (await ask(heos, buildGetPlayModeCommand(heos.pid), options)).message,
+    );
     if (!mode.repeat) {
       throw new Error('HEOS gave no repeat mode, nothing written so as not to lose it');
     }
     if (mode.shuffle !== wanted) {
-      await ask(heos, buildSetPlayModeCommand(heos.pid, { repeat: mode.repeat, shuffle: wanted }));
+      const command = buildSetPlayModeCommand(heos.pid, {
+        repeat: mode.repeat,
+        shuffle: wanted,
+      });
+      try {
+        await ask(heos, command, options);
+      } catch (err) {
+        // Refused, the mode stays; without an answer, nobody knows.
+        if (!(err instanceof HeosCommandError)) {
+          modes.delete(externalId);
+        }
+        throw err;
+      }
     }
-    return wanted;
-  } catch (err) {
-    logger.warn(
-      `${externalId}: shuffle "${wanted}" could not be confirmed, the music starts anyway: ${err.message}`,
-    );
-    return 'failed';
-  }
+    modes.set(externalId, wanted);
+  });
 }
 
-/** Jump to a random track of the queue that has just started. */
-export async function startAtRandomTrack(externalId, heos) {
+/** The queue, page by page; a page missing after the first is done without. */
+async function readQueue(heos, watch) {
+  const queue = [];
+  const endsAt = performance.now() + timing.playModeTimeoutMs;
+  for (let left = timing.playModeTimeoutMs; left > 0; left = endsAt - performance.now()) {
+    const start = queue.length;
+    let page;
+    try {
+      const command = buildGetQueueCommand(heos.pid, [start, start + QUEUE_PAGE - 1]);
+      const answer = await ask(heos, command, { timeoutMs: left, beforeSend: watch.assertOurs });
+      page = Array.isArray(answer.payload) ? answer.payload : [];
+    } catch (err) {
+      if (start === 0) {
+        throw err;
+      }
+      break;
+    }
+    queue.push(...page);
+    if (page.length !== QUEUE_PAGE || queue.length >= MAX_QUEUE) {
+      break;
+    }
+  }
+  return queue;
+}
+
+/** Jump to a random track of the queue that has just started, if it is still wanted. */
+async function startAtRandomTrack(externalId, heos, watch) {
   try {
-    const { payload } = await ask(heos, buildGetQueueCommand(heos.pid, FIRST_TRACK_RANGE));
-    const queue = Array.isArray(payload) ? payload : [];
+    const queue = await readQueue(heos, watch);
     const index = Math.floor(Math.random() * queue.length);
     const qid = queue[index]?.qid;
     // Index 0 is where the queue starts: no jump.
     if (index > 0 && qid !== undefined && qid !== null) {
-      await ask(heos, buildPlayQueueCommand(heos.pid, qid));
+      await watch.whenPlaying(timing.playModeTimeoutMs);
+      await ask(heos, buildPlayQueueCommand(heos.pid, qid), {
+        owner: watch,
+        beforeSend: watch.assertOurs,
+      });
     }
   } catch (err) {
+    if (err instanceof TakeoverError) {
+      logger.info(`${externalId}: no random first track: ${err.message}`);
+      return;
+    }
     logger.warn(
       `${externalId}: no random first track, the music goes on as HEOS started it: ${err.message}`,
     );
   }
+}
+
+const warnNotSet = (externalId, wanted, reason) =>
+  logger.warn(
+    `${externalId}: shuffle "${wanted}" could not be confirmed, the music starts anyway: ${reason}`,
+  );
+
+/** Once the queue plays: the setting again when it failed, then the random first track. */
+async function afterQueue(externalId, heos, wanted, watch, outcome) {
+  if (outcome.error) {
+    // A receiver waking up refuses it, then takes it: one more try.
+    try {
+      await setShuffle(externalId, heos, wanted, watch, { again: true });
+      outcome.error = null;
+    } catch (err) {
+      if (err instanceof TakeoverError) {
+        logger.info(
+          `${externalId}: shuffle "${wanted}" not set (${outcome.error.message}): ${err.message}`,
+        );
+      } else {
+        warnNotSet(externalId, wanted, `${outcome.error.message}; tried again: ${err.message}`);
+      }
+      return;
+    }
+  }
+  if (wanted === 'on') {
+    await startAtRandomTrack(externalId, heos, watch);
+  }
+  // Another scene may be changing it right now.
+  await inTurn(externalId, () => {});
+}
+
+/**
+ * Queue a list of tracks by `play(requestOptions)` with the shuffle `wanted`
+ * (`on` | `off`) set first. `watch`: the watch of this launch (./takeover.js).
+ * Resolves the shuffle in place at the end, or `failed` when it could not be
+ * confirmed; throws when the music did not start.
+ */
+export async function playShuffled(externalId, heos, wanted, watch, play) {
+  watch.assertNotStopped();
+  const outcome = { error: null };
+  try {
+    await setShuffle(externalId, heos, wanted, watch);
+  } catch (err) {
+    outcome.error = err;
+  }
+  await play({
+    owner: watch,
+    beforeSend: () => {
+      watch.assertNotStopped();
+      watch.queued = true;
+    },
+  });
+  // The music plays: the rest never holds the action past its time.
+  const left = timing.shuffleActionMs - (performance.now() - watch.startedAt);
+  if (left > 0) {
+    let timer;
+    await Promise.race([
+      afterQueue(externalId, heos, wanted, watch, outcome),
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, left);
+      }),
+    ]);
+    clearTimeout(timer);
+  } else if (outcome.error) {
+    warnNotSet(externalId, wanted, outcome.error.message);
+  }
+  return outcome.error ? 'failed' : (modes.get(externalId) ?? 'failed');
 }

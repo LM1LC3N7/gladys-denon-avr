@@ -378,15 +378,20 @@ la fin_. Une radio joue toujours tout de suite (HEOS ne met pas une radio en fil
 - Elle s'applique à une playlist, un album ou les titres d'un artiste avec _Remplacer et jouer
   maintenant_. Pour une radio, un titre seul, _Jouer ensuite_ et _Ajouter à la fin_, elle est
   ignorée et le réglage de l'ampli ne change pas.
-- Avec _Oui_, le premier titre est aussi au hasard, choisi parmi les 100 premiers de la file. Le
-  tout début d'un autre titre peut s'entendre avant.
+- Avec _Oui_, le premier titre est aussi au hasard, choisi parmi les 500 premiers de la file. Le
+  tout début d'un autre titre peut s'entendre avant. Si, entre-temps, vous arrêtez la musique,
+  éteignez l'ampli, changez d'entrée ou lancez autre chose, ce saut n'est pas envoyé.
 - **L'ampli garde le réglage** : après un _Oui_, ce que vous lancez ensuite (depuis Gladys,
   l'application HEOS…) reste en aléatoire jusqu'à un _Non_ dans une scène, ou jusqu'à ce que vous
   le coupiez dans l'application HEOS.
-- La répétition reste comme elle est (réglée sur un seul titre, c'est donc lui qui se répète). Si l'ampli ne la donne pas ou refuse le réglage, la musique
-  part quand même et une ligne « shuffle » dans les logs dit pourquoi.
-- L'action renvoie ce qui s'est passé dans **Lecture aléatoire** : `on`, `off`, `failed` (échec)
-  ou `ignored` (ignorée).
+- La répétition reste comme elle est (réglée sur un seul titre, c'est donc lui qui se répète). Si
+  l'ampli ne la donne pas ou refuse le réglage, la musique part quand même, le réglage est essayé
+  une seconde fois, et une ligne « shuffle » dans les logs dit pourquoi il a échoué.
+- Musique arrêtée depuis Gladys, ou ampli éteint, après le début de l'action et avant le départ de
+  la musique : avec _Oui_ ou _Non_, l'action échoue et rien n'est joué.
+- L'action renvoie l'état de l'aléatoire à sa fin dans **Lecture aléatoire** : `on`, `off`,
+  `failed` (non confirmé) ou `ignored` (ignorée). De deux scènes lancées ensemble, la dernière
+  l'emporte et les deux le disent.
 
 Construit d'après la documentation du protocole HEOS, pas encore essayé sur un vrai ampli.
 

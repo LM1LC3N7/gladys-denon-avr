@@ -10,6 +10,24 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Changed
+
+- **Shuffle "Yes"**: the random first track is picked among the first 500 tracks of the queue
+  instead of 100.
+
+### Fixed
+
+- **Shuffle "Yes" no longer starts the music again after a stop**: the jump to the random first
+  track is not sent when a stop, a pause, a power off, another input, another playback or an
+  announcement came since the action began, from Gladys or, when the receiver reports it, from the
+  remote or the HEOS app. Stopped or switched off before the music started, a scene with _Yes_ or
+  _No_ plays nothing and says so.
+- Two scenes with opposite shuffle choices at the same moment: both now return the shuffle really
+  in place.
+- A shuffle setting refused, by a receiver waking up for instance, is tried once more after the
+  music has started.
+- The log no longer says "the music starts anyway" when HEOS is lost before the music starts.
+
 ## [1.4.0] - 2027-01-01
 
 ### Added

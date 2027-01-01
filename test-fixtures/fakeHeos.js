@@ -23,6 +23,8 @@ export async function startFakeHeos(respond) {
   let client = null;
   const server = net.createServer((socket) => {
     client = socket;
+    // An event then an answer: received one by one, as sent.
+    socket.setNoDelay(true);
     socket.setEncoding('utf8');
     let buffer = '';
     socket.on('data', (chunk) => {
@@ -77,6 +79,12 @@ export async function startFakeHeos(respond) {
   return {
     port,
     received,
+    /** A line HEOS sends on its own (an event, a poll answer): `message` after the pid. */
+    push(command, message = '', payload) {
+      client.write(
+        `${JSON.stringify({ heos: { command, result: 'success', message: `pid=${FAKE_PID}${message}` }, payload })}\r\n`,
+      );
+    },
     close() {
       client?.destroy();
       server.close();

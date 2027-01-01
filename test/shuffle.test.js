@@ -63,6 +63,13 @@ function warnings(t) {
   return lines;
 }
 
+test('"play from a HEOS service" saved before the shuffle field: only the playlist is queued', async (t) => {
+  const fake = await connect(t, {});
+  const result = await handlers.play_heos_service({ avr: ID, name: 'Jazz du matin' });
+  assert.deepEqual(steps(fake), [ADD]);
+  assert.equal('shuffle' in result, false);
+});
+
 test('a scene saved before the shuffle field, or "Do not change": only the playlist is queued', async (t) => {
   const fake = await connect(t, {});
   const before = await play();
@@ -114,16 +121,17 @@ test('the play mode cannot be read, or has no known repeat: nothing written, the
     [{ message: `pid=${PID}&shuffle=off` }],
     [{ message: `pid=${PID}&repeat=sometimes&shuffle=off` }],
   ];
+  let reads = 0;
   const expected = [/ID Not Valid/, /no repeat mode/, /no repeat mode/];
   const fake = await connect(t, {
-    overrides: { 'player/get_play_mode': () => replies.shift() },
+    overrides: { 'player/get_play_mode': () => replies[Math.floor(reads++ / 2)] },
   });
   const logged = warnings(t);
   for (const reason of expected) {
     fake.received.length = 0;
     logged.length = 0;
     const result = await play({ shuffle: 'on' });
-    assert.deepEqual(steps(fake), [GET, ADD]);
+    assert.deepEqual(steps(fake), [GET, ADD, GET]);
     assert.equal(result.shuffle, 'failed');
     assert.match(logged.join('\n'), /shuffle "on" could not be confirmed, the music starts anyway/);
     assert.match(logged.join('\n'), reason);
@@ -140,7 +148,7 @@ test('the setting refused: the playlist plays anyway, without a jump', async (t)
   });
   const logged = warnings(t);
   const result = await play({ shuffle: 'on' });
-  assert.deepEqual(steps(fake), [GET, set('off', 'on'), ADD]);
+  assert.deepEqual(steps(fake), [GET, set('off', 'on'), ADD, GET, set('off', 'on')]);
   assert.equal(result.shuffle, 'failed');
   assert.match(logged.join('\n'), /Processing previous command/);
 });
@@ -152,7 +160,7 @@ test('a play mode never answered holds the music for a short while only', async 
   const startedAt = performance.now();
   const result = await play({ shuffle: 'on' });
   assert.ok(performance.now() - startedAt < 10_000);
-  assert.deepEqual(steps(fake), [GET, ADD]);
+  assert.deepEqual(steps(fake), [GET, ADD, GET]);
   assert.equal(result.shuffle, 'failed');
 });
 

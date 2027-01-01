@@ -54,9 +54,10 @@ import {
   withQobuzMyPlaylists,
 } from '../heos/qobuz.js';
 import { ensureZoneReadyForHeos, requireHeos } from './control.js';
-import { applyShuffle, startAtRandomTrack } from './play-mode.js';
+import { playShuffled } from './play-mode.js';
 import { registerResetHook, timing } from './registry.js';
 import { DeadlineError, assertTimeLeft } from './deadline.js';
+import { watchPlayback } from './takeover.js';
 
 // A page of a browse: the CLI spec caps most services at 50 or 100 items.
 const PAGE_SIZE = 50;
@@ -492,9 +493,12 @@ export async function resolveArtist(externalId, heos, sid, artistName, { artist 
   );
 }
 
-/** Put a container in the queue (`aid` from the mode). */
-export function queueContainer(heos, sid, cid, mode) {
-  return heos.request(buildAddContainerToQueueCommand(heos.pid, sid, cid, aidOfMode(mode)));
+/** Put a container in the queue (`aid` from the mode); `options` of heos.request(). */
+export function queueContainer(heos, sid, cid, mode, options) {
+  return heos.request(
+    buildAddContainerToQueueCommand(heos.pid, sid, cid, aidOfMode(mode)),
+    options,
+  );
 }
 
 /** Put a track in the queue (`cid`: the container it was browsed or searched in). */
@@ -513,10 +517,10 @@ export function playInput(heos, input, spid) {
 }
 
 /** Play what resolveArtist() found. */
-export function playArtistPlan(heos, sid, plan, mode) {
+export function playArtistPlan(heos, sid, plan, mode, options) {
   return plan.play.station
     ? playStation(heos, sid, null, plan.play.station.mid, plan.play.station.name)
-    : queueContainer(heos, sid, plan.play.cid, mode);
+    : queueContainer(heos, sid, plan.play.cid, mode, options);
 }
 
 /** Search an album or a track by name, the artist narrowing it down (then joined to the search). */
@@ -545,12 +549,27 @@ async function findByName(externalId, heos, sid, kind, name, artist) {
  * `shuffle` `on` | `off` sets the shuffle of the player first (./play-mode.js),
  * only when a list of tracks replaces the queue; anything else leaves it alone.
  * Resolves `{ played, artist, type, method, service }`, plus `shuffle` (`on`,
- * `off`, `failed` or `ignored`) when one was asked; throws when nothing matches.
+ * `off`, `failed` or `ignored`) when one was asked; throws when nothing matches,
+ * or when a shuffled list was asked to stop before it started.
  */
-export async function playFromService(
+export async function playFromService(externalId, fields, zone) {
+  if (fields?.shuffle !== 'on' && fields?.shuffle !== 'off') {
+    return findAndPlay(externalId, fields, zone, null);
+  }
+  const watch = watchPlayback(externalId);
+  try {
+    return await findAndPlay(externalId, fields, zone, watch);
+  } finally {
+    watch.end();
+  }
+}
+
+/** playFromService(); `watch` (./takeover.js) only when a shuffle was asked. */
+async function findAndPlay(
   externalId,
-  { service = 'qobuz', kind = 'playlist', name, artist = '', mode = 'replace', shuffle = 'keep' },
+  { service = 'qobuz', kind = 'playlist', name, artist = '', mode = 'replace', shuffle },
   zone,
+  watch,
 ) {
   const wanted = String(name ?? '').trim();
   if (!wanted) {
@@ -568,7 +587,7 @@ export async function playFromService(
   let isList = kind !== 'radio' && kind !== 'track';
   if (kind === 'latest_album') {
     const latest = await resolveLatestAlbum(externalId, heos, sid, wanted, { label });
-    play = () => queueContainer(heos, sid, latest.album.cid, mode);
+    play = (options) => queueContainer(heos, sid, latest.album.cid, mode, options);
     result = {
       played: latest.album.name,
       artist: latest.album.artist || latest.artist,
@@ -577,7 +596,7 @@ export async function playFromService(
     };
   } else if (kind === 'artist') {
     const plan = await resolveArtist(externalId, heos, sid, wanted);
-    play = () => playArtistPlan(heos, sid, plan, mode);
+    play = (options) => playArtistPlan(heos, sid, plan, mode, options);
     isList = !plan.play.station;
     result = { played: plan.name, artist: plan.name, type: 'artist', method: plan.method };
   } else if (kind === 'radio') {
@@ -599,7 +618,7 @@ export async function playFromService(
     if (!item) {
       throw new QobuzNotFoundError(`No ${label} playlist named "${wanted}"`);
     }
-    play = () => queueContainer(heos, sid, item.cid, mode);
+    play = (options) => queueContainer(heos, sid, item.cid, mode, options);
     result = { played: item.name, artist: item.artist, type: 'playlist', method };
   } else {
     const { item, trackCid } = await findByName(externalId, heos, sid, kind, wanted, artist);
@@ -611,23 +630,23 @@ export async function playFromService(
     play =
       kind === 'track'
         ? () => queueTrack(heos, sid, trackCid, item.mid, mode)
-        : () => queueContainer(heos, sid, item.cid, mode);
+        : (options) => queueContainer(heos, sid, item.cid, mode, options);
     result = { played: item.name, artist: item.artist, type: kind, method: 'search' };
   }
   // A Gladys music command past its deadline never starts the music (a
   // scene action has no deadline: no-op there).
   assertTimeLeft(timing.musicActReserveMs, 'before playing');
+  const shuffled = watch && isList && aidOfMode(mode) === ADD_TO_QUEUE.REPLACE_AND_PLAY;
+  if (shuffled) {
+    // Switched off or stopped meanwhile: not switched on again.
+    watch.assertNotStopped();
+  }
   await ensureZoneReadyForHeos(externalId, zone);
-  const shuffleAsked = shuffle === 'on' || shuffle === 'off';
-  if (!shuffleAsked || !isList || aidOfMode(mode) !== ADD_TO_QUEUE.REPLACE_AND_PLAY) {
+  if (!shuffled) {
     await play();
-    return { ...result, service: source.name, ...(shuffleAsked ? { shuffle: 'ignored' } : {}) };
+    return { ...result, service: source.name, ...(watch ? { shuffle: 'ignored' } : {}) };
   }
-  const applied = await applyShuffle(externalId, heos, shuffle);
-  await play();
-  if (applied === 'on') {
-    await startAtRandomTrack(externalId, heos);
-  }
+  const applied = await playShuffled(externalId, heos, shuffle, watch, play);
   return { ...result, service: source.name, shuffle: applied };
 }
 

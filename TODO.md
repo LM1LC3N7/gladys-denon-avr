@@ -10,8 +10,15 @@ with a playlist of 10 tracks or more:
 - [ ] Let 2 tracks end: does the order stay random after the jump (`play_queue`)?
 - [ ] Repeat "all" set in the HEOS app before: still on after the scene? Shuffle shown on?
 - [ ] Shuffle "No": the playlist starts at its first track, in order?
-- [ ] A Qobuz playlist above 100 tracks: is the queue already filled when it is read (random first
-      track among the first 100 at most, fewer if HEOS is still filling it)?
+- [ ] A Qobuz playlist above 100 tracks: is the queue already filled when it is read (up to 5 pages
+      of 100 within 2 s; fewer tracks to draw from if HEOS is still filling it)?
+- [ ] What HEOS reports while a queue is replaced ("stop" then "play"? the jump waits 2 s for
+      "play" after a "stop"), and when stopped from the remote or the HEOS app.
+
+Known limits: a stop sent while HEOS is still loading the playlist (`add_to_queue` sent, not
+answered) may be followed by the music, as without shuffle; the HEOS app stopping the previous music
+before the queue is sent does not cancel the action (it looks like the end of an announcement);
+another playlist of the same service started from the HEOS app is not told apart.
 
 Later: the native `music`/`shuffle` feature (the shuffle button of the Gladys Music box, and
 "Control a device" before "Play music"): needs Discovery > Update on an existing device, the state
@@ -218,8 +225,6 @@ check" output with an artist (lines "Qobuz check" of the logs) to replace the gu
 - [ ] The other ~25 fixed `await wait()` of `test/adbreak-controller.test.js` have the same shape
       as r2 I1 (never failed so far); the `wait(100)` after `setAdBreak(false)` also flushes the
       stats save, keep it.
-
-- Shuffle (review denon-140-r1): D2 no jump to the random track when another play, a stop or a standby came since (src/devices/qobuz.js:627, src/devices/play-mode.js:55); D3 two opposite scenes at once; D4 test for `play_heos_service` without the field; try the setting again after the queue is loaded when it was refused.
 
 ## Next patch (review denon-123-r2, minors)
 

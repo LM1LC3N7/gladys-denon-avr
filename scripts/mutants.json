@@ -462,26 +462,26 @@
   {
     "name": "shuffle: repeat overwritten",
     "file": "src/devices/play-mode.js",
-    "from": "repeat: mode.repeat, shuffle",
-    "to": "repeat: 'off', shuffle"
+    "from": "repeat: mode.repeat,",
+    "to": "repeat: 'off',"
   },
   {
     "name": "shuffle: failure reported as applied",
     "file": "src/devices/play-mode.js",
-    "from": "return 'failed';",
-    "to": "return wanted;"
+    "from": "return outcome.error ? 'failed' : (",
+    "to": "return ("
   },
   {
     "name": "shuffle: failure stops the music",
     "file": "src/devices/play-mode.js",
-    "from": "    return 'failed';",
-    "to": "    throw err;"
+    "from": "    outcome.error = err;\n  }",
+    "to": "    throw err;\n  }"
   },
   {
     "name": "shuffle: usual request timeout",
     "file": "src/devices/play-mode.js",
-    "from": ", { timeoutMs: timing.playModeTimeoutMs }",
-    "to": ""
+    "from": "{ timeoutMs: timing.playModeTimeoutMs, ...options }",
+    "to": "options"
   },
   {
     "name": "shuffle: first track always the first",
@@ -514,16 +514,16 @@
     "to": "    throw err;\n    logger.warn(\n      `${externalId}: no random first"
   },
   {
-    "name": "shuffle: jump although not applied or off",
-    "file": "src/devices/qobuz.js",
-    "from": "if (applied === 'on') {",
+    "name": "shuffle: jump although off",
+    "file": "src/devices/play-mode.js",
+    "from": "if (wanted === 'on') {",
     "to": "if (true) {"
   },
   {
     "name": "shuffle: applied with next or append",
     "file": "src/devices/qobuz.js",
-    "from": " || aidOfMode(mode) !== ADD_TO_QUEUE.REPLACE_AND_PLAY",
-    "to": ""
+    "from": "watch && isList && aidOfMode(mode) === ADD_TO_QUEUE.REPLACE_AND_PLAY",
+    "to": "watch && isList"
   },
   {
     "name": "shuffle: applied to a track or a radio",
@@ -539,20 +539,410 @@
   },
   {
     "name": "shuffle: set after the queue",
-    "file": "src/devices/qobuz.js",
-    "from": "  const applied = await applyShuffle(externalId, heos, shuffle);\n  await play();",
-    "to": "  await play();\n  const applied = await applyShuffle(externalId, heos, shuffle);"
+    "file": "src/devices/play-mode.js",
+    "from": "    await setShuffle(externalId, heos, wanted, watch);\n",
+    "to": "    throw new Error('later');\n"
   },
   {
     "name": "shuffle: keep taken as a choice",
     "file": "src/devices/qobuz.js",
-    "from": "const shuffleAsked = shuffle === 'on' || shuffle === 'off';",
-    "to": "const shuffleAsked = true;"
+    "from": "if (fields?.shuffle !== 'on' && fields?.shuffle !== 'off') {",
+    "to": "if (false) {"
   },
   {
     "name": "shuffle: any repeat text accepted",
     "file": "src/heos/protocol.js",
     "from": "(values.includes(value) ? value : null)",
     "to": "(value ?? null)"
+  },
+  {
+    "name": "shuffle: other request options dropped",
+    "file": "src/devices/play-mode.js",
+    "from": "timing.playModeTimeoutMs, ...options }",
+    "to": "timing.playModeTimeoutMs }"
+  },
+  {
+    "name": "shuffle: scenes not taking turns",
+    "file": "src/devices/play-mode.js",
+    "from": "(turns.get(externalId) ?? Promise.resolve()).then(run)",
+    "to": "Promise.resolve().then(run)"
+  },
+  {
+    "name": "shuffle: result read while another scene writes",
+    "file": "src/devices/play-mode.js",
+    "from": "  await inTurn(externalId, () => {});\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: result not the one in place",
+    "file": "src/devices/play-mode.js",
+    "from": "(modes.get(externalId) ?? 'failed')",
+    "to": "wanted"
+  },
+  {
+    "name": "shuffle: second try sent though overtaken",
+    "file": "src/devices/play-mode.js",
+    "from": "again ? { beforeSend: watch.assertOurs } : {}",
+    "to": "{}"
+  },
+  {
+    "name": "shuffle: first try blocked like the second",
+    "file": "src/devices/play-mode.js",
+    "from": "again ? { beforeSend: watch.assertOurs } : {}",
+    "to": "{ beforeSend: watch.assertOurs }"
+  },
+  {
+    "name": "shuffle: unknown setting kept as known",
+    "file": "src/devices/play-mode.js",
+    "from": "          modes.delete(externalId);\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: refused setting forgotten",
+    "file": "src/devices/play-mode.js",
+    "from": "if (!(err instanceof HeosCommandError))",
+    "to": "if (true)"
+  },
+  {
+    "name": "shuffle: queue read though overtaken",
+    "file": "src/devices/play-mode.js",
+    "from": "{ timeoutMs: left, beforeSend: watch.assertOurs }",
+    "to": "{ timeoutMs: left }"
+  },
+  {
+    "name": "shuffle: queue page without its own time",
+    "file": "src/devices/play-mode.js",
+    "from": "{ timeoutMs: left, beforeSend",
+    "to": "{ beforeSend"
+  },
+  {
+    "name": "shuffle: a missing first page hidden",
+    "file": "src/devices/play-mode.js",
+    "from": "if (start === 0) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "shuffle: a missing next page fails the draw",
+    "file": "src/devices/play-mode.js",
+    "from": "if (start === 0) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "shuffle: only one page",
+    "file": "src/devices/play-mode.js",
+    "from": "if (page.length !== QUEUE_PAGE ||",
+    "to": "if (true ||"
+  },
+  {
+    "name": "shuffle: no maximum queue",
+    "file": "src/devices/play-mode.js",
+    "from": " || queue.length >= MAX_QUEUE",
+    "to": ""
+  },
+  {
+    "name": "shuffle: one page too many",
+    "file": "src/devices/play-mode.js",
+    "from": "queue.length >= MAX_QUEUE",
+    "to": "queue.length > MAX_QUEUE"
+  },
+  {
+    "name": "shuffle: jump without waiting for play",
+    "file": "src/devices/play-mode.js",
+    "from": "      await watch.whenPlaying(timing.playModeTimeoutMs);\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: jump not guarded",
+    "file": "src/devices/play-mode.js",
+    "from": "        owner: watch,\n        beforeSend: watch.assertOurs,",
+    "to": "        owner: watch,"
+  },
+  {
+    "name": "shuffle: overtaken logged as a failure",
+    "file": "src/devices/play-mode.js",
+    "from": "    if (err instanceof TakeoverError) {\n      logger.info(`${externalId}: no random",
+    "to": "    if (false) {\n      logger.info(`${externalId}: no random"
+  },
+  {
+    "name": "shuffle: no second try",
+    "file": "src/devices/play-mode.js",
+    "from": "  if (outcome.error) {\n    // A",
+    "to": "  if (false) {\n    // A"
+  },
+  {
+    "name": "shuffle: second try's success ignored",
+    "file": "src/devices/play-mode.js",
+    "from": "      outcome.error = null;\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: wrong log when overtaken",
+    "file": "src/devices/play-mode.js",
+    "from": "      if (err instanceof TakeoverError) {\n        logger.info(\n",
+    "to": "      if (false) {\n        logger.info(\n"
+  },
+  {
+    "name": "shuffle: jump after a failed setting",
+    "file": "src/devices/play-mode.js",
+    "from": "      return;\n    }\n  }\n  if (wanted",
+    "to": "    }\n  }\n  if (wanted"
+  },
+  {
+    "name": "shuffle: stop during the setting ignored",
+    "file": "src/devices/play-mode.js",
+    "from": "      watch.assertNotStopped();\n      watch.queued",
+    "to": "      watch.queued"
+  },
+  {
+    "name": "shuffle: play state never followed",
+    "file": "src/devices/play-mode.js",
+    "from": "      watch.queued = true;\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: own queue taken for another playback",
+    "file": "src/devices/play-mode.js",
+    "from": "  await play({\n    owner: watch,",
+    "to": "  await play({"
+  },
+  {
+    "name": "shuffle: tries past the action's time",
+    "file": "src/devices/play-mode.js",
+    "from": "  if (left > 0) {\n    let",
+    "to": "  if (true) {\n    let"
+  },
+  {
+    "name": "shuffle: action held past its time",
+    "file": "src/devices/play-mode.js",
+    "from": "timer = setTimeout(resolve, left)",
+    "to": "timer = setTimeout(resolve, left + 60_000)"
+  },
+  {
+    "name": "shuffle: late failure not logged",
+    "file": "src/devices/play-mode.js",
+    "from": "} else if (outcome.error) {",
+    "to": "} else if (false) {"
+  },
+  {
+    "name": "shuffle: stop ignored before the queue",
+    "file": "src/devices/takeover.js",
+    "from": "      if (watch.stopped) {\n        throw",
+    "to": "      if (false) {\n        throw"
+  },
+  {
+    "name": "shuffle: stop ignored after the queue",
+    "file": "src/devices/takeover.js",
+    "from": "watch.stopped ?? watch.replaced ?? (watch",
+    "to": "watch.replaced ?? (watch"
+  },
+  {
+    "name": "shuffle: replacement ignored",
+    "file": "src/devices/takeover.js",
+    "from": "watch.stopped ?? watch.replaced ?? (watch",
+    "to": "watch.stopped ?? (watch"
+  },
+  {
+    "name": "shuffle: reported stop ignored",
+    "file": "src/devices/takeover.js",
+    "from": "(watch.isIdle() ? 'playback stopped' : null)",
+    "to": "null"
+  },
+  {
+    "name": "shuffle: the action over, still sending",
+    "file": "src/devices/takeover.js",
+    "from": "      watch.replaced ??= 'the action ended';\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: play awaited without hearing it",
+    "file": "src/devices/takeover.js",
+    "from": "    watch.changed?.();\n  });\n  if",
+    "to": "  });\n  if"
+  },
+  {
+    "name": "shuffle: remote power off ignored",
+    "file": "src/devices/takeover.js",
+    "from": "value === 0 && previous === 1",
+    "to": "false"
+  },
+  {
+    "name": "shuffle: remote input ignored",
+    "file": "src/devices/takeover.js",
+    "from": "      value !== HEOS_SOURCE_CODE\n",
+    "to": "      false\n"
+  },
+  {
+    "name": "shuffle: switch to HEOS taken for a change",
+    "file": "src/devices/takeover.js",
+    "from": "      previous === HEOS_SOURCE_CODE &&\n      value !== HEOS_SOURCE_CODE",
+    "to": "      true"
+  },
+  {
+    "name": "shuffle: stop of the previous music counted",
+    "file": "src/devices/takeover.js",
+    "from": "key === HEOS_PLAY_STATE_KEY && watch.queued",
+    "to": "key === HEOS_PLAY_STATE_KEY"
+  },
+  {
+    "name": "shuffle: radio ignored",
+    "file": "src/devices/takeover.js",
+    "from": "watch.queued && value && previous !== undefined",
+    "to": "false"
+  },
+  {
+    "name": "shuffle: end of a radio taken for a radio",
+    "file": "src/devices/takeover.js",
+    "from": "watch.queued && value && previous",
+    "to": "watch.queued && previous"
+  },
+  {
+    "name": "shuffle: first answer taken for a new radio",
+    "file": "src/devices/takeover.js",
+    "from": " && value && previous !== undefined",
+    "to": " && value"
+  },
+  {
+    "name": "shuffle: other receiver counted",
+    "file": "src/devices/takeover.js",
+    "from": "    if (id !== externalId) {\n      return;\n    }\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: older launch overtakes",
+    "file": "src/devices/takeover.js",
+    "from": "owner && owner.order <= watch.order",
+    "to": "owner === watch"
+  },
+  {
+    "name": "shuffle: own command overtakes",
+    "file": "src/devices/takeover.js",
+    "from": "owner.order <= watch.order",
+    "to": "owner.order < watch.order"
+  },
+  {
+    "name": "shuffle: stop noted as a replacement",
+    "file": "src/devices/takeover.js",
+    "from": "if (kind === 'stop') {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "shuffle: HEOS stop not seen",
+    "file": "src/devices/takeover.js",
+    "from": "if (HEOS_STOP.test(commandPath)) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "shuffle: HEOS playback not seen",
+    "file": "src/devices/takeover.js",
+    "from": "} else if (HEOS_TAKEOVER.test(commandPath)) {",
+    "to": "} else if (false) {"
+  },
+  {
+    "name": "shuffle: network input taken for a change",
+    "file": "src/devices/takeover.js",
+    "from": "if (code !== HEOS_SOURCE_CODE) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "shuffle: stop before the zone is switched on ignored",
+    "file": "src/devices/qobuz.js",
+    "from": "    watch.assertNotStopped();\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: ignored shuffle stopped",
+    "file": "src/devices/qobuz.js",
+    "from": "  if (shuffled) {\n",
+    "to": "  if (watch) {\n"
+  },
+  {
+    "name": "shuffle: watch left open",
+    "file": "src/devices/qobuz.js",
+    "from": "    watch.end();\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: guard not run",
+    "file": "src/devices/heos-session.js",
+    "from": "        beforeSend?.();\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: owner lost",
+    "file": "src/devices/heos-session.js",
+    "from": "noteHeosCommand(externalId, commandPath, owner)",
+    "to": "noteHeosCommand(externalId, commandPath)"
+  },
+  {
+    "name": "shuffle: play state not told",
+    "file": "src/devices/heos-session.js",
+    "from": "    notifyStateChange(externalId, HEOS_PLAY_STATE_KEY, state);\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: same radio told again",
+    "file": "src/devices/heos-session.js",
+    "from": "if (radio !== previous) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "shuffle: power off not told",
+    "file": "src/devices/power.js",
+    "from": "  if (!on) {\n    notePlaybackCommand",
+    "to": "  if (false) {\n    notePlaybackCommand"
+  },
+  {
+    "name": "shuffle: power on told",
+    "file": "src/devices/power.js",
+    "from": "  if (!on) {\n    notePlaybackCommand",
+    "to": "  if (true) {\n    notePlaybackCommand"
+  },
+  {
+    "name": "shuffle: input not told (scene)",
+    "file": "src/devices/control.js",
+    "from": "  noteInputCommand(externalId, code);\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: Quick Select not told",
+    "file": "src/devices/control.js",
+    "from": "  noteInputCommand(externalId);\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: input not told (device)",
+    "file": "src/devices/commands.js",
+    "from": "if (input !== null) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "shuffle: any command told as an input",
+    "file": "src/devices/commands.js",
+    "from": "if (input !== null) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "shuffle: input number not told",
+    "file": "src/devices/commands.js",
+    "from": "    input = codes[index].value;\n    command = buildSourceCommand(input",
+    "to": "    command = buildSourceCommand(codes[index].value"
+  },
+  {
+    "name": "shuffle: input not told (action)",
+    "file": "src/devices/actions.js",
+    "from": "  noteInputCommand(fields.device, fields.source);\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: announcement not told",
+    "file": "src/devices/announcements.js",
+    "from": "  notePlaybackCommand(externalId, 'replace', 'an announcement was made');\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: old service scene shuffled",
+    "file": "src/scenes/actions.js",
+    "from": "          service: fields.service || 'qobuz',\n          kind: fields.kind || 'playlist',\n          name: fields.name,\n          artist: fields.artist ?? '',\n          mode: fields.mode || 'replace',\n          // Absent from a scene saved before the field existed: the shuffle is left alone.\n          shuffle: fields.shuffle || 'keep'",
+    "to": "          service: fields.service || 'qobuz',\n          kind: fields.kind || 'playlist',\n          name: fields.name,\n          artist: fields.artist ?? '',\n          mode: fields.mode || 'replace',\n          shuffle: fields.shuffle || 'on'"
   }
 ]

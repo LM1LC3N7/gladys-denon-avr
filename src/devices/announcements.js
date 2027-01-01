@@ -79,6 +79,7 @@ import {
   wakeZoneForHeos,
 } from './control.js';
 import { NOW_PLAYING_MID_KEY, STREAM_RESULT_KEY } from './heos-session.js';
+import { notePlaybackCommand } from './takeover.js';
 
 const logger = createLogger({ name: 'avr' });
 
@@ -315,6 +316,7 @@ export function isAnnouncing(externalId) {
  */
 export async function playAnnouncement(externalId, url, config = normalizeConfig()) {
   const heos = requireHeos(externalId, 'speak');
+  notePlaybackCommand(externalId, 'replace', 'an announcement was made');
   const run = {};
   runs.set(externalId, run);
   // The token is dropped once this run is over (review denon-125-r1 M5).

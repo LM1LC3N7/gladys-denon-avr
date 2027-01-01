@@ -38,6 +38,7 @@ import { playAnnouncement } from './announcements.js';
 import { sendPower } from './power.js';
 import { heosOnlyError, isHeosOnly } from './control.js';
 import { rebootHeos } from './reboot.js';
+import { noteInputCommand } from './takeover.js';
 
 // What a HEOS-only speaker refuses, named for the error (review r1, m5).
 const HEOS_ONLY_REFUSED_NAMES = {
@@ -209,6 +210,7 @@ export async function onSetValue(gladys, { device, feature, value, config, readC
   }
 
   let command;
+  let input = null;
   if (key === FEATURE.VOLUME) {
     command = buildVolumeCommand(value, zone);
   } else if (key === FEATURE.MUTE) {
@@ -226,6 +228,7 @@ export async function onSetValue(gladys, { device, feature, value, config, readC
     // string value (not the `number` the SDK types suggest — checked
     // against the Gladys core: device.setValue forwards it as-is, string or
     // number, to the integration), so `value` is already the SI code.
+    input = value;
     command = buildSourceCommand(value, zone);
   } else if (key === FEATURE.SOURCE_INDEX) {
     // Numeric alias of SOURCE — see the feature comment in buildFeatures().
@@ -238,7 +241,8 @@ export async function onSetValue(gladys, { device, feature, value, config, readC
         `${device.external_id}: source index ${value} is out of range (0-${codes.length - 1})`,
       );
     }
-    command = buildSourceCommand(codes[index].value, zone);
+    input = codes[index].value;
+    command = buildSourceCommand(input, zone);
   } else if (key === FEATURE.SOUND_MODE) {
     // Same TEXT.SELECT string-value case as SOURCE.
     command = buildSoundModeCommand(value);
@@ -281,6 +285,9 @@ export async function onSetValue(gladys, { device, feature, value, config, readC
 
   if (!telnet.send(command)) {
     throw new Error(`Failed to send command to ${device.external_id}`);
+  }
+  if (input !== null) {
+    noteInputCommand(device.external_id, input);
   }
 }
 

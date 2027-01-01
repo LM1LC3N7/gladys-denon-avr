@@ -41,6 +41,7 @@ import {
   updateState,
 } from './registry.js';
 import { DeadlineError, currentDeadline, deadlineError, timeLeft } from './deadline.js';
+import { HEOS_PLAY_STATE_KEY, HEOS_RADIO_KEY, noteHeosCommand } from './takeover.js';
 
 const logger = createLogger({ name: 'avr' });
 
@@ -137,6 +138,8 @@ export function openHeosSession(
     // tells a HEOS-only speaker from an AVR (./speaker.js).
     model: null,
     match: HEOS_MATCH.NONE,
+    // The radio now playing (its ids), '' for anything else, undefined when unknown.
+    radio: undefined,
     pollTimer: null,
     // Last HEOS volume level heard (whatever the transport): the ad-break
     // ducking reads and writes the HEOS level.
@@ -175,13 +178,18 @@ export function openHeosSession(
      * at a time: HEOS answers in order, and two browses of one service are
      * only told apart by the parameters it echoes back. A "command under
      * process" placeholder is skipped (the real answer follows).
+     * `beforeSend` runs right before the command leaves the queue: a throw
+     * rejects the request, nothing sent. `owner`: see ./takeover.js.
      */
-    request(commandPath, { timeoutMs = timing.heosRequestTimeoutMs } = {}) {
+    request(commandPath, { timeoutMs = timing.heosRequestTimeoutMs, beforeSend, owner } = {}) {
       // The deadline of a Gladys music command (./deadline.js), taken in the
       // caller's context: a request reached after it is never sent, and one
       // sent waits at most what is left of it.
       const deadline = currentDeadline();
-      const run = () => sendAndAwait(commandPath, timeoutMs, deadline);
+      const run = () => {
+        beforeSend?.();
+        return sendAndAwait(commandPath, timeoutMs, deadline, owner);
+      };
       const result = session.requestChain.then(run, run);
       // The chain only orders the requests: a failed one must not fail the next.
       session.requestChain = result.catch(() => {});
@@ -200,7 +208,7 @@ export function openHeosSession(
   };
 
   /** Send one command and resolve with its answer (see request()). */
-  function sendAndAwait(commandPath, timeoutMs, deadline) {
+  function sendAndAwait(commandPath, timeoutMs, deadline, owner) {
     return new Promise((resolve, reject) => {
       const command = String(commandPath).split('?')[0];
       const left = timeLeft(deadline);
@@ -234,7 +242,7 @@ export function openHeosSession(
         }, waitMs),
       };
       pending.add(entry);
-      if (!session.client.sendCommand(commandPath)) {
+      if (!session.client.sendCommand(commandPath, owner)) {
         clearTimeout(entry.timer);
         pending.delete(entry);
         const error = new Error(`${externalId}: HEOS is not connected`);
@@ -343,6 +351,7 @@ export function openHeosSession(
 
   function publishPlaybackState(state) {
     session.adBreak.onPlayState(state === 'play');
+    notifyStateChange(externalId, HEOS_PLAY_STATE_KEY, state);
     const value = heosPlayStateToPlaybackState(state);
     updateState(externalId, { [FEATURE.PLAYBACK_STATE]: value });
     publishHeosState(featureExternalId(externalId, FEATURE.PLAYBACK_STATE), value);
@@ -400,7 +409,7 @@ export function openHeosSession(
     },
   });
 
-  session.client = createHeosClient({
+  const client = createHeosClient({
     host,
     port,
     reconnectIntervalSeconds: config.reconnect_interval_seconds,
@@ -477,6 +486,12 @@ export function openHeosSession(
         publishNowPlayingMedia(parsed.payload);
         const mid = parsed.payload?.mid;
         notifyStateChange(externalId, NOW_PLAYING_MID_KEY, typeof mid === 'string' ? mid : '');
+        const radio = parsed.payload?.type === 'station' ? `${parsed.payload.sid}|${mid}` : '';
+        const previous = session.radio;
+        session.radio = radio;
+        if (radio !== previous) {
+          notifyStateChange(externalId, HEOS_RADIO_KEY, radio, previous);
+        }
         return;
       }
 
@@ -546,6 +561,7 @@ export function openHeosSession(
       // Unknown until HEOS answers again: a pending ad-break volume restore
       // waits for the real level instead of trusting a stale one.
       session.volume = null;
+      session.radio = undefined;
       session.lastPublished.clear();
       setMatch(HEOS_MATCH.NONE);
       // An answer will never come on this socket: fail fast instead of
@@ -553,6 +569,19 @@ export function openHeosSession(
       rejectPending(new Error(`${externalId}: HEOS disconnected`));
     },
   });
+
+  session.client = {
+    ...client,
+    // Every command of this receiver goes through here: the one place that
+    // sees a stop or another playback, whoever sent it (./takeover.js).
+    sendCommand(commandPath, owner) {
+      const sent = client.sendCommand(commandPath);
+      if (sent) {
+        noteHeosCommand(externalId, commandPath, owner);
+      }
+      return sent;
+    },
+  };
 
   // Actively refresh playback state + now-playing on a timer, on top of
   // reacting to HEOS's pushed events — see timing.heosPollIntervalMs for why

@@ -346,13 +346,18 @@ plays at once (HEOS does not queue a radio).
 - It applies to a playlist, an album or an artist's tracks with _Replace and play now_. For a
   radio, a single track, _Play next_ and _Add to the end_, it is ignored and the receiver's
   setting is left alone.
-- With _Yes_, the first track is random too, picked among the first 100 of the queue. The very
-  beginning of another track may be heard before it.
+- With _Yes_, the first track is random too, picked among the first 500 of the queue. The very
+  beginning of another track may be heard before it. If you stop the music, switch the receiver off,
+  change the input or play something else meanwhile, this jump is not sent.
 - **The receiver keeps the setting**: after a _Yes_, what you play next (from Gladys, the HEOS app…)
   stays shuffled until you choose _No_ in a scene or switch it off in the HEOS app.
-- The repeat mode is kept as it is (on "repeat one", the same track therefore keeps playing). If the receiver does not give it or refuses the setting, the
-  music starts anyway and a "shuffle" line in the logs says why.
-- The action returns what happened as **Shuffle**: `on`, `off`, `failed` or `ignored`.
+- The repeat mode is kept as it is (on "repeat one", the same track therefore keeps playing). If
+  the receiver does not give it or refuses the setting, the music starts anyway, the setting is
+  tried once more, and a "shuffle" line in the logs says why it failed.
+- The music stopped from Gladys, or the receiver switched off, after the action began and before
+  the music started: with _Yes_ or _No_ the action fails and nothing is played.
+- The action returns the shuffle in place at its end as **Shuffle**: `on`, `off`, `failed` (not
+  confirmed) or `ignored`. Of two scenes started together, the last one wins and both say so.
 
 Built from the HEOS protocol documentation, not tried on a real receiver yet.
 

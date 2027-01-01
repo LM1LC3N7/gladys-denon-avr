@@ -76,6 +76,9 @@ const DEFAULT_TIMING = Object.freeze({
   // One play mode or first-track request of a shuffled playlist (./play-mode.js):
   // the music must not wait for it longer than this.
   playModeTimeoutMs: 2_000,
+  // Gladys waits 60 s for a scene action: nothing more is tried for the
+  // shuffle this long after its start.
+  shuffleActionMs: 55_000,
   // How long the Qobuz source id and the user's playlists are reused before
   // HEOS is asked again (./qobuz.js): a scene must not browse the whole
   // library every time it runs.

@@ -16,6 +16,7 @@ import { QobuzUnavailableError, listQobuzPlaylists } from './qobuz.js';
 import { qobuzDiagnostics, servicesReport } from './qobuz-check.js';
 import { redact } from '../heos/qobuz.js';
 import { heosRebootState } from './reboot.js';
+import { noteInputCommand } from './takeover.js';
 
 const logger = createLogger({ name: 'avr' });
 
@@ -126,6 +127,7 @@ export async function runSelectSourceAction(gladys, { fields, config }) {
   if (!telnet.send(buildSourceCommand(fields.source, normalizeZone(config?.zone)))) {
     throw new Error('Failed to send the source command');
   }
+  noteInputCommand(fields.device, fields.source);
   return {
     en: `Source command sent: ${fields.source}.`,
     fr: `Commande source envoyée : ${fields.source}.`,

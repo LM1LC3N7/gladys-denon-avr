@@ -44,6 +44,7 @@ import {
   timing,
   waitForState,
 } from './registry.js';
+import { noteInputCommand } from './takeover.js';
 
 const logger = createLogger({ name: 'avr' });
 
@@ -274,6 +275,7 @@ export function setSource(externalId, code, zone) {
   }
   requireTelnet(externalId, 'choosing an input');
   sendTelnet(externalId, buildSourceCommand(code, normalizeZone(zone)));
+  noteInputCommand(externalId, code);
 }
 
 /** Select a sound mode by its MS code (main zone only, like the receiver). */
@@ -485,6 +487,7 @@ export function nudgeVolume(externalId, direction, zone) {
 export function selectQuickSelect(externalId, number, zone) {
   requireTelnet(externalId, 'Quick Select');
   sendTelnet(externalId, buildQuickSelectCommand(number, normalizeZone(zone)));
+  noteInputCommand(externalId);
 }
 
 /**
@@ -500,6 +503,7 @@ export async function sendTunerCommand(externalId, key, zone) {
     throw new Error(`Unknown tuner command "${key}"`);
   }
   requireTelnet(externalId, 'the tuner');
+  noteInputCommand(externalId, TUNER_SOURCE_CODE);
   await ensureZoneOn(externalId, normalizeZone(zone), TUNER_SOURCE_CODE);
   sendTelnet(externalId, command);
 }
@@ -507,6 +511,7 @@ export async function sendTunerCommand(externalId, key, zone) {
 /** Switch the configured zone on and to the tuner input. */
 export async function selectTuner(externalId, zone) {
   requireTelnet(externalId, 'the tuner');
+  noteInputCommand(externalId, TUNER_SOURCE_CODE);
   await ensureZoneOn(externalId, normalizeZone(zone), TUNER_SOURCE_CODE);
 }
 
