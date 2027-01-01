@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.4.0] - 2027-01-01
+
 ### Added
 
 - **Shuffle** in the scene actions "AVR: play from Qobuz" and "AVR: play from a HEOS music
@@ -334,7 +336,8 @@ the notes of the version's GitHub Release.
 The releases before this file was started are described by their GitHub
 Releases.
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.4...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.4...v1.4.0
 [1.3.4]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.1...v1.3.2
