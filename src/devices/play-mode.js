@@ -16,6 +16,7 @@
 import { createLogger } from '@gladysassistant/integration-sdk';
 import {
   buildGetPlayModeCommand,
+  buildGetPlayStateCommand,
   buildGetQueueCommand,
   buildPlayQueueCommand,
   buildSetPlayModeCommand,
@@ -109,10 +110,25 @@ async function readQueue(heos) {
   return queue;
 }
 
+/** Wait for HEOS to play; it may play without saying so: asked again while it says "stop". */
+async function untilPlaying(heos, watch) {
+  const poll = setInterval(() => {
+    if (watch.isIdle()) {
+      heos.client.sendCommand(buildGetPlayStateCommand(heos.pid));
+    }
+  }, timing.shufflePollMs);
+  poll.unref();
+  try {
+    await watch.whenPlaying(timing.shufflePlayWaitMs);
+  } finally {
+    clearInterval(poll);
+  }
+}
+
 /** Play one track of the queue, as soon as HEOS plays; throws when it does not, or is overtaken. */
 async function jumpTo(heos, watch, qid) {
   for (let tries = 1; ; tries += 1) {
-    await watch.whenPlaying(timing.shufflePlayWaitMs);
+    await untilPlaying(heos, watch);
     let idle = false;
     try {
       await ask(heos, buildPlayQueueCommand(heos.pid, qid), {
@@ -139,7 +155,7 @@ async function jumpTo(heos, watch, qid) {
 async function startAtRandomTrack(externalId, heos, watch) {
   try {
     // HEOS still changing queues: read once it plays the new one.
-    await watch.whenPlaying(timing.shufflePlayWaitMs);
+    await untilPlaying(heos, watch);
     const queue = await readQueue(heos);
     const index = Math.floor(Math.random() * queue.length);
     const qid = queue[index]?.qid;

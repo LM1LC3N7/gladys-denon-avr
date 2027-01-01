@@ -780,14 +780,26 @@
   {
     "name": "shuffle: queue read without waiting for play",
     "file": "src/devices/play-mode.js",
-    "from": "    await watch.whenPlaying(timing.shufflePlayWaitMs);\n    const queue",
+    "from": "    await untilPlaying(heos, watch);\n    const queue",
     "to": "    const queue"
   },
   {
     "name": "shuffle: jump without waiting for play",
     "file": "src/devices/play-mode.js",
-    "from": "  for (let tries = 1; ; tries += 1) {\n    await watch.whenPlaying(timing.shufflePlayWaitMs);",
+    "from": "  for (let tries = 1; ; tries += 1) {\n    await untilPlaying(heos, watch);",
     "to": "  for (let tries = 1; ; tries += 1) {"
+  },
+  {
+    "name": "shuffle: play state not asked again",
+    "file": "src/devices/play-mode.js",
+    "from": "    if (watch.isIdle()) {\n      heos",
+    "to": "    if (false) {\n      heos"
+  },
+  {
+    "name": "shuffle: play state asked for ever",
+    "file": "src/devices/play-mode.js",
+    "from": "    clearInterval(poll);",
+    "to": ""
   },
   {
     "name": "shuffle: jump not guarded",

@@ -13,9 +13,13 @@ with a playlist of 10 tracks or more:
 - [ ] A Qobuz playlist above 100 tracks: is the queue already filled when it is read (up to 5 pages
       of 100 within 2 s; fewer tracks to draw from if HEOS is still filling it)?
 - [ ] What HEOS reports while a queue is replaced ("stop" then "play"? the jump waits 10 s for
-      "play" after a "stop"), and when stopped from the remote or the HEOS app.
+      "play" after a "stop", and asks for the play state every second meanwhile), and when stopped from the remote or the HEOS app.
 - [ ] A pause from Gladys while HEOS loads the playlist: does the pause sent again after the
       `add_to_queue` answer hold, or does the music start after it?
+
+Next patch: say in the docs that a standby asked in the first second of the action is ignored (the
+receiver is switched on again, as in 1.4.0); pin the default 10 s and 1 s of `timing` in a test
+(denon-141-r2, m2).
 
 Known limits (as in 1.4.0): a pause or a standby from the remote or the HEOS app before the queue is
 sent does not cancel the action (it looks like the end of an announcement); a radio or a playlist

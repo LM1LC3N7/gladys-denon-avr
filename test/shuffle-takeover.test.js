@@ -652,10 +652,50 @@ test('"stop" before the queue is answered: the refused setting is still tried ag
 });
 
 test('"play" 3 s after the "stop": the jump is not lost (default times)', async (t) => {
-  const receiver = await connect(t, { during: stopThenPlay('browse/add_to_queue', 3_000) });
+  let playing = false;
+  const receiver = await connect(t, {
+    overrides: {
+      'player/get_play_state': () => [{ message: `pid=${PID}&state=${playing ? 'play' : 'stop'}` }],
+    },
+    during: stopThenPlay('browse/add_to_queue', 3_000),
+  });
+  setTimeout(() => (playing = true), 3_000);
   __setTimingForTesting({ playModeTimeoutMs: 2_000, shufflePlayWaitMs: 10_000 });
   await play();
   assert.ok(has(receiver, `play_queue?pid=${PID}&qid=4`));
+});
+
+test('"play" never said by HEOS: asked for, the jump is not lost', async (t) => {
+  let answer = 'stop';
+  const receiver = await connect(t, {
+    overrides: {
+      'player/get_play_state': () => [{ message: `pid=${PID}&state=${answer}` }],
+    },
+    during: { 'browse/add_to_queue': state('stop') },
+  });
+  __setTimingForTesting({ shufflePlayWaitMs: 10_000, shufflePollMs: 20 });
+  setTimeout(() => (answer = 'play'), 200);
+  const startedAt = performance.now();
+  await play();
+  assert.ok(performance.now() - startedAt < 5_000);
+  assert.ok(has(receiver, `play_queue?pid=${PID}&qid=4`));
+  assert.ok(count(receiver, 'get_play_state') > 1);
+});
+
+test('HEOS never plays: no longer asked once the action is over', async (t) => {
+  const receiver = await connect(t, {
+    overrides: { 'player/get_play_state': () => [{ message: `pid=${PID}&state=stop` }] },
+    during: { 'browse/add_to_queue': state('stop') },
+  });
+  __setTimingForTesting({ shufflePollMs: 20 });
+  await play();
+  // The last one asked is on its way.
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  const asked = count(receiver, 'get_play_state');
+  assert.ok(asked > 1);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(count(receiver, 'get_play_state'), asked);
+  assert.ok(!has(receiver, 'play_queue'));
 });
 
 test('"stop" then "play" while the jump waits behind another request: sent after "play"', async (t) => {

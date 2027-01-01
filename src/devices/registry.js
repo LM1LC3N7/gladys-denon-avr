@@ -85,6 +85,8 @@ const DEFAULT_TIMING = Object.freeze({
   // hold the scene for a music stopped from the remote, and take a "play"
   // pressed there later for the playlist's start.
   shufflePlayWaitMs: 10_000,
+  // How often HEOS is asked whether it plays meanwhile: its events get lost.
+  shufflePollMs: 1_000,
   // The actions of one scene block start together: a pause or a standby this
   // soon after the launch is its neighbour, not a newer wish (./takeover.js).
   sameBlockMs: 1_000,
