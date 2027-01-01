@@ -18,10 +18,12 @@ the notes of the version's GitHub Release.
 ### Fixed
 
 - **Shuffle "Yes" no longer starts the music again after a stop**: the jump to the random first
-  track is not sent when a stop, a pause, a power off, another input, another playback or an
-  announcement came since the action began, from Gladys or, when the receiver reports it, from the
-  remote or the HEOS app. Stopped or switched off before the music started, a scene with _Yes_ or
-  _No_ plays nothing and says so.
+  track is not sent when a pause, a power off, another input, another playback or an announcement
+  was asked from Gladys after the playlist was sent to the receiver, nor when the receiver reports
+  that it went to standby, left the HEOS input, or stopped without playing again within 10 seconds.
+- Shuffle _Yes_ or _No_: a pause or a power off asked from Gladys while the playlist is being
+  looked for (more than one second after the action began) is obeyed: nothing is played and the
+  action says so. A pause asked while HEOS loads the playlist is sent again once it is loaded.
 - Two scenes with opposite shuffle choices at the same moment: both now return the shuffle really
   in place.
 - A shuffle setting refused, by a receiver waking up for instance, is tried once more after the

@@ -550,7 +550,7 @@ async function findByName(externalId, heos, sid, kind, name, artist) {
  * only when a list of tracks replaces the queue; anything else leaves it alone.
  * Resolves `{ played, artist, type, method, service }`, plus `shuffle` (`on`,
  * `off`, `failed` or `ignored`) when one was asked; throws when nothing matches,
- * or when a shuffled list was asked to stop before it started.
+ * or when the user paused or switched off from Gladys before a shuffled list started.
  */
 export async function playFromService(externalId, fields, zone) {
   if (fields?.shuffle !== 'on' && fields?.shuffle !== 'off') {
@@ -638,7 +638,7 @@ async function findAndPlay(
   assertTimeLeft(timing.musicActReserveMs, 'before playing');
   const shuffled = watch && isList && aidOfMode(mode) === ADD_TO_QUEUE.REPLACE_AND_PLAY;
   if (shuffled) {
-    // Switched off or stopped meanwhile: not switched on again.
+    // Switched off or paused meanwhile from Gladys: not switched on again.
     watch.assertNotStopped();
   }
   await ensureZoneReadyForHeos(externalId, zone);

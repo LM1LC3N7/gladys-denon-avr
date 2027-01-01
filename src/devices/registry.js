@@ -79,6 +79,15 @@ const DEFAULT_TIMING = Object.freeze({
   // Gladys waits 60 s for a scene action: nothing more is tried for the
   // shuffle this long after its start.
   shuffleActionMs: 55_000,
+  // How long "play" may take to follow a "stop" of HEOS after a playlist was
+  // queued, before the jump to a random track is given up. The first track
+  // comes from the service's cloud: seconds, as for a browse. Longer would
+  // hold the scene for a music stopped from the remote, and take a "play"
+  // pressed there later for the playlist's start.
+  shufflePlayWaitMs: 10_000,
+  // The actions of one scene block start together: a pause or a standby this
+  // soon after the launch is its neighbour, not a newer wish (./takeover.js).
+  sameBlockMs: 1_000,
   // How long the Qobuz source id and the user's playlists are reused before
   // HEOS is asked again (./qobuz.js): a scene must not browse the whole
   // library every time it runs.

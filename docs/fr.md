@@ -379,16 +379,20 @@ la fin_. Une radio joue toujours tout de suite (HEOS ne met pas une radio en fil
   maintenant_. Pour une radio, un titre seul, _Jouer ensuite_ et _Ajouter à la fin_, elle est
   ignorée et le réglage de l'ampli ne change pas.
 - Avec _Oui_, le premier titre est aussi au hasard, choisi parmi les 500 premiers de la file. Le
-  tout début d'un autre titre peut s'entendre avant. Si, entre-temps, vous arrêtez la musique,
-  éteignez l'ampli, changez d'entrée ou lancez autre chose, ce saut n'est pas envoyé.
+  tout début d'un autre titre peut s'entendre avant. Ce saut n'est pas envoyé si, une fois la
+  playlist envoyée à l'ampli, vous mettez en pause, éteignez, changez d'entrée, lancez autre chose
+  ou faites une annonce depuis Gladys, ou si l'ampli signale qu'il est passé en veille, a quitté
+  l'entrée HEOS, ou s'est arrêté sans reprendre la lecture dans les 10 secondes.
 - **L'ampli garde le réglage** : après un _Oui_, ce que vous lancez ensuite (depuis Gladys,
   l'application HEOS…) reste en aléatoire jusqu'à un _Non_ dans une scène, ou jusqu'à ce que vous
   le coupiez dans l'application HEOS.
 - La répétition reste comme elle est (réglée sur un seul titre, c'est donc lui qui se répète). Si
   l'ampli ne la donne pas ou refuse le réglage, la musique part quand même, le réglage est essayé
   une seconde fois, et une ligne « shuffle » dans les logs dit pourquoi il a échoué.
-- Musique arrêtée depuis Gladys, ou ampli éteint, après le début de l'action et avant le départ de
-  la musique : avec _Oui_ ou _Non_, l'action échoue et rien n'est joué.
+- Avec _Oui_ ou _Non_, une pause ou une extinction demandée depuis Gladys pendant la recherche de
+  la playlist annule l'action : elle échoue et rien n'est joué. Pendant la première seconde, elle ne
+  compte pas : une pause dans le **même bloc** de la scène n'empêche pas la playlist de partir. Une
+  pause demandée pendant que HEOS charge la playlist est renvoyée une fois celle-ci chargée.
 - L'action renvoie l'état de l'aléatoire à sa fin dans **Lecture aléatoire** : `on`, `off`,
   `failed` (non confirmé) ou `ignored` (ignorée). De deux scènes lancées ensemble, la dernière
   l'emporte et les deux le disent.

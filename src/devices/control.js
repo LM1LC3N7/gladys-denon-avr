@@ -259,6 +259,7 @@ export async function setPower(
       on,
       normalizeZone(zone),
       origin,
+      { byModule: fromAnnouncement },
     )
   ) {
     throw new Error(`Failed to send command to ${externalId}`);

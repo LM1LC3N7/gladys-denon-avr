@@ -39,7 +39,7 @@ import path from 'node:path';
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { POWER_MODE, ZONE, buildPowerCommand, buildPowerQuery } from '../denon/protocol.js';
 import { getSession, registerResetHook, timing } from './registry.js';
-import { notePlaybackCommand } from './takeover.js';
+import { notePowerCommand } from './takeover.js';
 
 const logger = createLogger({ name: 'avr' });
 
@@ -125,10 +125,10 @@ function reportPower(externalId, powerUnconfirmed) {
  * connection state: the caller decides how a refusal surfaces), log it at
  * info level, re-query the power after timing.powerReadBackMs (a receiver
  * may not echo a command that changes nothing) and report it unconfirmed
- * after timing.powerConfirmMs without an answer. Resolves whether it was
- * written.
+ * after timing.powerConfirmMs without an answer. `byModule`: a standby the
+ * user did not ask for (./takeover.js). Resolves whether it was written.
  */
-export function sendPower(telnet, externalId, on, zone, origin) {
+export function sendPower(telnet, externalId, on, zone, origin, { byModule = false } = {}) {
   const command = powerCommandFor(externalId, on, zone);
   if (!telnet.send(command)) {
     logger.warn(
@@ -139,9 +139,7 @@ export function sendPower(telnet, externalId, on, zone, origin) {
   logger.info(
     `${externalId}: power ${on ? 'on' : 'off'} (${origin}) -> sent ${command} (${describePowerMode(externalId)})`,
   );
-  if (!on) {
-    notePlaybackCommand(externalId, 'stop', 'the receiver was switched off from Gladys');
-  }
+  notePowerCommand(externalId, on, byModule);
   const previous = pending.get(externalId);
   clearTimeout(previous?.timer);
   clearTimeout(previous?.readBack);

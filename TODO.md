@@ -12,13 +12,17 @@ with a playlist of 10 tracks or more:
 - [ ] Shuffle "No": the playlist starts at its first track, in order?
 - [ ] A Qobuz playlist above 100 tracks: is the queue already filled when it is read (up to 5 pages
       of 100 within 2 s; fewer tracks to draw from if HEOS is still filling it)?
-- [ ] What HEOS reports while a queue is replaced ("stop" then "play"? the jump waits 2 s for
+- [ ] What HEOS reports while a queue is replaced ("stop" then "play"? the jump waits 10 s for
       "play" after a "stop"), and when stopped from the remote or the HEOS app.
+- [ ] A pause from Gladys while HEOS loads the playlist: does the pause sent again after the
+      `add_to_queue` answer hold, or does the music start after it?
 
-Known limits: a stop sent while HEOS is still loading the playlist (`add_to_queue` sent, not
-answered) may be followed by the music, as without shuffle; the HEOS app stopping the previous music
-before the queue is sent does not cancel the action (it looks like the end of an announcement);
-another playlist of the same service started from the HEOS app is not told apart.
+Known limits (as in 1.4.0): a pause or a standby from the remote or the HEOS app before the queue is
+sent does not cancel the action (it looks like the end of an announcement); a radio or a playlist
+started from the HEOS app once the queue is sent is not seen, the jump may replace it; a standby
+asked while HEOS loads the playlist is not sent again; with "Do not change", a pause asked while HEOS
+loads the playlist is not sent again either; an announcement over after the queue is sent still gives
+back the input and the standby of before it, and empties the queue if HEOS says "stop".
 
 Later: the native `music`/`shuffle` feature (the shuffle button of the Gladys Music box, and
 "Control a device" before "Play music"): needs Discovery > Update on an existing device, the state

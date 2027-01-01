@@ -9,8 +9,8 @@
 // starts with, so a random one of the queue is asked for once it plays.
 //
 // Every step is a bonus on top of the music: short timeouts, and a failure is
-// logged, never thrown. Only a stop asked since the launch (./takeover.js)
-// keeps the music from starting.
+// logged, never thrown. Only a pause or a standby the user asked since the
+// launch (./takeover.js) keeps the music from starting.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
@@ -31,6 +31,8 @@ const logger = createLogger({ name: 'avr' });
 // picked among this many.
 const QUEUE_PAGE = 100;
 const MAX_QUEUE = 500;
+// How many times the jump is asked for when HEOS stops right before it is sent.
+const JUMP_TRIES = 3;
 
 // external_id -> the shuffle last confirmed by HEOS. Two scenes at once take turns (`turns`), or both
 // would read the mode before either writes it.
@@ -54,9 +56,9 @@ const ask = (heos, command, options) =>
   heos.request(command, { timeoutMs: timing.playModeTimeoutMs, ...options });
 
 /** Set the shuffle (`on` | `off`) of one player, its repeat kept; throws when not confirmed. */
-function setShuffle(externalId, heos, wanted, watch, { again = false } = {}) {
+function setShuffle(externalId, heos, wanted, watch) {
   return inTurn(externalId, async () => {
-    const options = again ? { beforeSend: watch.assertOurs } : {};
+    const options = { beforeSend: watch.assertOurs };
     const mode = parsePlayMode(
       (await ask(heos, buildGetPlayModeCommand(heos.pid), options)).message,
     );
@@ -83,7 +85,7 @@ function setShuffle(externalId, heos, wanted, watch, { again = false } = {}) {
 }
 
 /** The queue, page by page; a page missing after the first is done without. */
-async function readQueue(heos, watch) {
+async function readQueue(heos) {
   const queue = [];
   const endsAt = performance.now() + timing.playModeTimeoutMs;
   for (let left = timing.playModeTimeoutMs; left > 0; left = endsAt - performance.now()) {
@@ -91,7 +93,7 @@ async function readQueue(heos, watch) {
     let page;
     try {
       const command = buildGetQueueCommand(heos.pid, [start, start + QUEUE_PAGE - 1]);
-      const answer = await ask(heos, command, { timeoutMs: left, beforeSend: watch.assertOurs });
+      const answer = await ask(heos, command, { timeoutMs: left });
       page = Array.isArray(answer.payload) ? answer.payload : [];
     } catch (err) {
       if (start === 0) {
@@ -107,19 +109,43 @@ async function readQueue(heos, watch) {
   return queue;
 }
 
+/** Play one track of the queue, as soon as HEOS plays; throws when it does not, or is overtaken. */
+async function jumpTo(heos, watch, qid) {
+  for (let tries = 1; ; tries += 1) {
+    await watch.whenPlaying(timing.shufflePlayWaitMs);
+    let idle = false;
+    try {
+      await ask(heos, buildPlayQueueCommand(heos.pid, qid), {
+        owner: watch,
+        beforeSend: () => {
+          watch.assertOurs();
+          idle = watch.isIdle();
+          if (idle) {
+            throw new Error('not playing');
+          }
+        },
+      });
+      return;
+    } catch (err) {
+      // Stopped while the request waited for its turn: "play" may follow.
+      if (!idle || tries >= JUMP_TRIES) {
+        throw err;
+      }
+    }
+  }
+}
+
 /** Jump to a random track of the queue that has just started, if it is still wanted. */
 async function startAtRandomTrack(externalId, heos, watch) {
   try {
-    const queue = await readQueue(heos, watch);
+    // HEOS still changing queues: read once it plays the new one.
+    await watch.whenPlaying(timing.shufflePlayWaitMs);
+    const queue = await readQueue(heos);
     const index = Math.floor(Math.random() * queue.length);
     const qid = queue[index]?.qid;
     // Index 0 is where the queue starts: no jump.
     if (index > 0 && qid !== undefined && qid !== null) {
-      await watch.whenPlaying(timing.playModeTimeoutMs);
-      await ask(heos, buildPlayQueueCommand(heos.pid, qid), {
-        owner: watch,
-        beforeSend: watch.assertOurs,
-      });
+      await jumpTo(heos, watch, qid);
     }
   } catch (err) {
     if (err instanceof TakeoverError) {
@@ -142,7 +168,7 @@ async function afterQueue(externalId, heos, wanted, watch, outcome) {
   if (outcome.error) {
     // A receiver waking up refuses it, then takes it: one more try.
     try {
-      await setShuffle(externalId, heos, wanted, watch, { again: true });
+      await setShuffle(externalId, heos, wanted, watch);
       outcome.error = null;
     } catch (err) {
       if (err instanceof TakeoverError) {
@@ -169,7 +195,6 @@ async function afterQueue(externalId, heos, wanted, watch, outcome) {
  * confirmed; throws when the music did not start.
  */
 export async function playShuffled(externalId, heos, wanted, watch, play) {
-  watch.assertNotStopped();
   const outcome = { error: null };
   try {
     await setShuffle(externalId, heos, wanted, watch);
@@ -183,6 +208,13 @@ export async function playShuffled(externalId, heos, wanted, watch, play) {
       watch.queued = true;
     },
   });
+  const pause = watch.stopped?.command;
+  if (pause) {
+    // Paused while HEOS was loading the list: the music may have started
+    // after it. Once more, now that HEOS has answered.
+    logger.info(`${externalId}: paused while the music was loading, the pause is sent again`);
+    heos.client.sendCommand(pause, watch);
+  }
   // The music plays: the rest never holds the action past its time.
   const left = timing.shuffleActionMs - (performance.now() - watch.startedAt);
   if (left > 0) {

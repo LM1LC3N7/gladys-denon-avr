@@ -41,7 +41,7 @@ import {
   updateState,
 } from './registry.js';
 import { DeadlineError, currentDeadline, deadlineError, timeLeft } from './deadline.js';
-import { HEOS_PLAY_STATE_KEY, HEOS_RADIO_KEY, noteHeosCommand } from './takeover.js';
+import { HEOS_PLAY_STATE_KEY, noteHeosCommand } from './takeover.js';
 
 const logger = createLogger({ name: 'avr' });
 
@@ -138,8 +138,6 @@ export function openHeosSession(
     // tells a HEOS-only speaker from an AVR (./speaker.js).
     model: null,
     match: HEOS_MATCH.NONE,
-    // The radio now playing (its ids), '' for anything else, undefined when unknown.
-    radio: undefined,
     pollTimer: null,
     // Last HEOS volume level heard (whatever the transport): the ad-break
     // ducking reads and writes the HEOS level.
@@ -486,12 +484,6 @@ export function openHeosSession(
         publishNowPlayingMedia(parsed.payload);
         const mid = parsed.payload?.mid;
         notifyStateChange(externalId, NOW_PLAYING_MID_KEY, typeof mid === 'string' ? mid : '');
-        const radio = parsed.payload?.type === 'station' ? `${parsed.payload.sid}|${mid}` : '';
-        const previous = session.radio;
-        session.radio = radio;
-        if (radio !== previous) {
-          notifyStateChange(externalId, HEOS_RADIO_KEY, radio, previous);
-        }
         return;
       }
 
@@ -561,7 +553,6 @@ export function openHeosSession(
       // Unknown until HEOS answers again: a pending ad-break volume restore
       // waits for the real level instead of trusting a stale one.
       session.volume = null;
-      session.radio = undefined;
       session.lastPublished.clear();
       setMatch(HEOS_MATCH.NONE);
       // An answer will never come on this socket: fail fast instead of

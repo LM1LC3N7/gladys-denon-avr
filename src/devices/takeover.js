@@ -1,154 +1,193 @@
 // -----------------------------------------------------------------------------
-// Is the music a shuffled "AVR: play from …" action started still wanted?
+// Is the music a shuffled "AVR: play from …" action starts still wanted?
 //
 // That action ends with a jump to a random track (./play-mode.js), seconds
-// after its launch: sent after a stop, it would start the music again; after
-// another playback, it would take the receiver back. A watch opened at the
-// launch remembers what came since:
-//   - from Gladys: every HEOS command (./heos-session.js), power off, input,
-//     Quick Select, tuner and announcement tells notePlaybackCommand();
-//   - from the remote or the HEOS app, when the receiver says so: power off,
-//     input leaving HEOS, a radio started, a play state other than "play".
-// What HEOS says of its play state only counts once the queue was sent: before,
-// it is about the previous music (the end of an announcement, the late report
-// of a pause sent just before the action). Replacing a queue may pass through
-// "stop" too: whenPlaying() gives "play" a moment to come back.
+// after its launch: sent after a stop, it would start the music again. A
+// watch opened at the launch remembers what came since. Two rules, either
+// side of the moment the queue is sent:
+//   - before: the playlist replaces whatever there was, so only the user
+//     asking Gladys for a pause or the standby cancels the action, unless
+//     a newer playback or power on was asked since. Not in the first
+//     `timing.sameBlockMs`: the actions of one scene block start together;
+//   - after: the jump is dropped for any newer command from Gladys (pause,
+//     standby, input, playback, announcement), and when the receiver reports
+//     its standby or an input other than HEOS. A play state other than
+//     "play" decides nothing by itself (HEOS may "stop" between two queues):
+//     whenPlaying() gives "play" a bounded time to come.
 // -----------------------------------------------------------------------------
 
 import { FEATURE, HEOS_SOURCE_CODE } from './features.js';
-import { onDeviceStateChange, registerResetHook } from './registry.js';
+import { onDeviceStateChange, registerResetHook, timing } from './registry.js';
 
-// Pseudo state keys notified by ./heos-session.js, never cached: the play
-// state as HEOS sends it, and the radio now playing ('' for anything else).
+// Pseudo state key notified by ./heos-session.js, never cached: the play
+// state as HEOS sends it.
 export const HEOS_PLAY_STATE_KEY = 'heos_play_state';
-export const HEOS_RADIO_KEY = 'heos_radio';
 
 /** The launch was overtaken by a newer command: nothing more is sent for it. */
 export class TakeoverError extends Error {
-  constructor(reason, outcome) {
+  constructor(reason, outcome = 'it is left as it is') {
     super(`${reason} since this action started, ${outcome}`);
     this.name = 'TakeoverError';
   }
 }
 
-// external_id -> the watches open.
-const watches = new Map();
+// The watches open, all receivers.
+const watches = new Set();
 registerResetHook(() => watches.clear());
 let launches = 0;
 
-const HEOS_STOP = /^(player\/set_play_state\?.*state=(pause|stop)|system\/reboot)/;
-const HEOS_TAKEOVER =
-  /^(browse\/(add_to_queue|play_stream|play_input|play_preset)|player\/(play_queue|play_next|play_previous|clear_queue))\b/;
+const HEOS_PAUSE = /^player\/set_play_state\?.*state=(pause|stop)/;
+const HEOS_PLAY = /^player\/set_play_state\?.*state=play/;
+// Not clear_queue: only an announcement sends it, mostly once it is over.
+const HEOS_PLAYBACK =
+  /^(browse\/(add_to_queue|play_stream|play_input|play_preset)|player\/(play_queue|play_next|play_previous))\b/;
 
 /** Open the watch of one launch; `end()` must be called once it is over. */
 export function watchPlayback(externalId) {
   launches += 1;
   const watch = {
+    externalId,
     order: launches,
     startedAt: performance.now(),
-    // Why the music must not start (again), why it is not ours any more.
+    // The last pause or standby asked from Gladys, `{ reason, command }`
+    // (`command`: the HEOS one, for a pause), until a newer playback.
     stopped: null,
+    // Why the music is not ours any more (only once the queue was sent).
     replaced: null,
     queued: false,
     playState: null,
     changed: null,
-    /** Before the queue: throws when the music was asked to stop. */
+    /** Before the queue: throws when the user asked for a stop. */
     assertNotStopped() {
       if (watch.stopped) {
-        throw new TakeoverError(watch.stopped, 'the music is not started');
+        throw new TakeoverError(watch.stopped.reason, 'the music is not started');
       }
     },
-    /** After the queue: throws unless the music started is still the one wanted. */
+    /** After the queue: throws when something newer came. */
     assertOurs() {
-      const reason =
-        watch.stopped ?? watch.replaced ?? (watch.isIdle() ? 'playback stopped' : null);
+      const reason = watch.stopped?.reason ?? watch.replaced;
       if (reason) {
-        throw new TakeoverError(reason, 'it is left as it is');
+        throw new TakeoverError(reason);
       }
     },
     isIdle: () => watch.playState !== null && watch.playState !== 'play',
-    /** Resolve once HEOS does not say "stop" or "pause" (any more), after `ms` at most. */
+    /** Resolve once HEOS does not say "stop" or "pause" (any more); throws after `ms`, or overtaken. */
     async whenPlaying(ms) {
-      const endsAt = performance.now() + ms;
-      while (watch.isIdle() && !watch.stopped && !watch.replaced) {
-        const left = endsAt - performance.now();
-        if (left <= 0) {
-          return;
+      // Ended by the timer, not by reading a clock: every turn of the loop
+      // waits for a real event, whatever `ms`.
+      let late = false;
+      const timer = setTimeout(() => {
+        late = true;
+        watch.changed?.();
+      }, ms);
+      try {
+        for (;;) {
+          watch.assertOurs();
+          if (!watch.isIdle()) {
+            return;
+          }
+          if (late) {
+            throw new TakeoverError('playback stopped');
+          }
+          await new Promise((resolve) => {
+            watch.changed = resolve;
+          });
         }
-        await new Promise((resolve) => {
-          const timer = setTimeout(resolve, left);
-          watch.changed = () => {
-            clearTimeout(timer);
-            resolve();
-          };
-        });
+      } finally {
+        clearTimeout(timer);
       }
     },
     /** The action is over: whatever is still running for it sends nothing more. */
     end() {
       watch.replaced ??= 'the action ended';
       unsubscribe();
-      watches.get(externalId)?.delete(watch);
+      watches.delete(watch);
       watch.changed?.();
     },
   };
   const unsubscribe = onDeviceStateChange((id, key, value, previous) => {
-    if (id !== externalId) {
+    if (id !== externalId || !watch.queued) {
       return;
     }
     if (key === FEATURE.POWER && value === 0 && previous === 1) {
-      watch.stopped ??= 'the receiver was switched off';
+      watch.replaced ??= 'the receiver was switched off';
     } else if (
       key === FEATURE.SOURCE &&
       previous === HEOS_SOURCE_CODE &&
       value !== HEOS_SOURCE_CODE
     ) {
       watch.replaced ??= 'the input was changed';
-    } else if (key === HEOS_PLAY_STATE_KEY && watch.queued) {
+    } else if (key === HEOS_PLAY_STATE_KEY) {
       watch.playState = value;
-    } else if (key === HEOS_RADIO_KEY && watch.queued && value && previous !== undefined) {
-      watch.replaced ??= 'a radio was started';
     }
     watch.changed?.();
   });
-  if (!watches.has(externalId)) {
-    watches.set(externalId, new Set());
-  }
-  watches.get(externalId).add(watch);
+  watches.add(watch);
   return watch;
 }
 
+/** Watches still open (tests: none once the action is over). */
+export function openWatches() {
+  return watches.size;
+}
+
 /**
- * A command that stops the music (`kind` 'stop') or plays something else
- * ('replace') was sent to one receiver. `owner`: the watch of the launch it
- * belongs to; it overtakes the launches made before that one only.
+ * Tell every older launch of one receiver about a command sent to it. `owner`:
+ * the watch of the launch it belongs to, overtaking the ones made before only.
  */
-export function notePlaybackCommand(externalId, kind, reason, owner = null) {
-  for (const watch of watches.get(externalId) ?? []) {
-    if (owner && owner.order <= watch.order) {
-      continue;
+function tell(externalId, owner, update) {
+  for (const watch of watches) {
+    if (watch.externalId === externalId && !(owner && owner.order <= watch.order)) {
+      update(watch);
+      watch.changed?.();
     }
-    if (kind === 'stop') {
-      watch.stopped ??= reason;
-    } else {
-      watch.replaced ??= reason;
-    }
-    watch.changed?.();
   }
 }
 
-/** A HEOS command was sent: note it when it stops or replaces the music. */
+/** The user asked Gladys for a pause (`command`: as sent to HEOS) or the standby. */
+function noteStop(externalId, reason, command, owner) {
+  tell(externalId, owner, (watch) => {
+    if (watch.queued || performance.now() - watch.startedAt >= timing.sameBlockMs) {
+      watch.stopped = { reason, command };
+    }
+  });
+}
+
+/** Music wanted (again) from Gladys: `reason` when it is not the music of the watch. */
+export function notePlayback(externalId, reason = null, owner = null) {
+  tell(externalId, owner, (watch) => {
+    watch.stopped = null;
+    if (watch.queued) {
+      watch.replaced ??= reason;
+    }
+  });
+}
+
+/** A HEOS command was sent: note it when it stops, resumes or replaces the music. */
 export function noteHeosCommand(externalId, commandPath, owner) {
-  if (HEOS_STOP.test(commandPath)) {
-    notePlaybackCommand(externalId, 'stop', 'playback was stopped from Gladys', owner);
-  } else if (HEOS_TAKEOVER.test(commandPath)) {
-    notePlaybackCommand(externalId, 'replace', 'something else was played from Gladys', owner);
+  if (HEOS_PAUSE.test(commandPath)) {
+    noteStop(externalId, 'playback was paused from Gladys', commandPath, owner);
+  } else if (HEOS_PLAY.test(commandPath)) {
+    notePlayback(externalId);
+  } else if (HEOS_PLAYBACK.test(commandPath)) {
+    notePlayback(externalId, 'something else was played from Gladys', owner);
+  }
+}
+
+/** A power command was sent; the standby after an announcement (`byModule`) is not the user's. */
+export function notePowerCommand(externalId, on, byModule) {
+  if (on) {
+    notePlayback(externalId);
+  } else if (!byModule) {
+    noteStop(externalId, 'the receiver was switched off from Gladys');
   }
 }
 
 /** An input was chosen from Gladys (`code` undefined: whichever a preset recalls). */
 export function noteInputCommand(externalId, code) {
-  if (code !== HEOS_SOURCE_CODE) {
-    notePlaybackCommand(externalId, 'replace', 'the input was changed from Gladys');
-  }
+  tell(externalId, null, (watch) => {
+    if (watch.queued && code !== HEOS_SOURCE_CODE) {
+      watch.replaced ??= 'the input was changed from Gladys';
+    }
+  });
 }
