@@ -451,7 +451,9 @@ du tableau de bord :
 - **File d'attente** de l'ampli, avec le morceau en cours ; un appui saute à un morceau.
 
 L'action de scène de Gladys **Lancer une musique sur une enceinte** utilise ce catalogue : on y
-choisit un média en parcourant ou en cherchant.
+choisit un média en parcourant ou en cherchant. Gladys n'y propose pas de lecture aléatoire : pour
+lancer une playlist en aléatoire, utilisez **Ampli : jouer depuis Qobuz** (ou **depuis un service
+HEOS**) avec le nom de la playlist et **Lecture aléatoire** sur _Oui_.
 
 **Spotify** : dans HEOS, Spotify n'est que **Spotify Connect**. Il se lance depuis l'application
 Spotify (l'ampli y apparaît comme enceinte), puis Lecture/Pause/Suivant/Précédent et la lecture en
