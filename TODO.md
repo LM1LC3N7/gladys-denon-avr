@@ -219,6 +219,8 @@ check" output with an artist (lines "Qobuz check" of the logs) to replace the gu
       as r2 I1 (never failed so far); the `wait(100)` after `setAdBreak(false)` also flushes the
       stats save, keep it.
 
+- Shuffle (review denon-140-r1): D2 no jump to the random track when another play, a stop or a standby came since (src/devices/qobuz.js:627, src/devices/play-mode.js:55); D3 two opposite scenes at once; D4 test for `play_heos_service` without the field; try the setting again after the queue is loaded when it was refused.
+
 ## Next patch (review denon-123-r2, minors)
 
 - [ ] Tests on the end-range bounds (4 mutants survive): end jingle 158 s before the next song (heard), 5 s after it (heard), 12 s after it (missed).
