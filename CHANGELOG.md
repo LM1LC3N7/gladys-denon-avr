@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.4.1] - 2027-01-01
+
 ### Changed
 
 - **Shuffle "Yes"**: the random first track is picked among the first 500 tracks of the queue
@@ -356,7 +358,8 @@ the notes of the version's GitHub Release.
 The releases before this file was started are described by their GitHub
 Releases.
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.4...v1.4.0
 [1.3.4]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/LM1LC3N7/gladys-denon-avr/compare/v1.3.2...v1.3.3
