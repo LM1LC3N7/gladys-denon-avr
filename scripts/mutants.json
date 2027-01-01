@@ -446,5 +446,113 @@
     "file": "src/devices/music.js",
     "from": "mediaItems(withQobuzMyPlaylists(page.items, media.sid), media.sid)",
     "to": "mediaItems(page.items, media.sid)"
+  },
+  {
+    "name": "shuffle: repeat unknown, written anyway",
+    "file": "src/devices/play-mode.js",
+    "from": "if (!mode.repeat) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "shuffle: already in place, written again",
+    "file": "src/devices/play-mode.js",
+    "from": "if (mode.shuffle !== wanted) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "shuffle: repeat overwritten",
+    "file": "src/devices/play-mode.js",
+    "from": "repeat: mode.repeat, shuffle",
+    "to": "repeat: 'off', shuffle"
+  },
+  {
+    "name": "shuffle: failure reported as applied",
+    "file": "src/devices/play-mode.js",
+    "from": "return 'failed';",
+    "to": "return wanted;"
+  },
+  {
+    "name": "shuffle: failure stops the music",
+    "file": "src/devices/play-mode.js",
+    "from": "    return 'failed';",
+    "to": "    throw err;"
+  },
+  {
+    "name": "shuffle: usual request timeout",
+    "file": "src/devices/play-mode.js",
+    "from": ", { timeoutMs: timing.playModeTimeoutMs }",
+    "to": ""
+  },
+  {
+    "name": "shuffle: first track always the first",
+    "file": "src/devices/play-mode.js",
+    "from": "if (index > 0 &&",
+    "to": "if (false &&"
+  },
+  {
+    "name": "shuffle: jump to the track already starting",
+    "file": "src/devices/play-mode.js",
+    "from": "if (index > 0 &&",
+    "to": "if (index >= 0 &&"
+  },
+  {
+    "name": "shuffle: jump to an unknown qid",
+    "file": "src/devices/play-mode.js",
+    "from": " && qid !== undefined && qid !== null",
+    "to": ""
+  },
+  {
+    "name": "shuffle: random only over a part of the queue",
+    "file": "src/devices/play-mode.js",
+    "from": "Math.random() * queue.length",
+    "to": "Math.random() * 2"
+  },
+  {
+    "name": "shuffle: first track failure fails the action",
+    "file": "src/devices/play-mode.js",
+    "from": "    logger.warn(\n      `${externalId}: no random first",
+    "to": "    throw err;\n    logger.warn(\n      `${externalId}: no random first"
+  },
+  {
+    "name": "shuffle: jump although not applied or off",
+    "file": "src/devices/qobuz.js",
+    "from": "if (applied === 'on') {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "shuffle: applied with next or append",
+    "file": "src/devices/qobuz.js",
+    "from": " || aidOfMode(mode) !== ADD_TO_QUEUE.REPLACE_AND_PLAY",
+    "to": ""
+  },
+  {
+    "name": "shuffle: applied to a track or a radio",
+    "file": "src/devices/qobuz.js",
+    "from": "let isList = kind !== 'radio' && kind !== 'track';",
+    "to": "let isList = true;"
+  },
+  {
+    "name": "shuffle: applied to an artist station",
+    "file": "src/devices/qobuz.js",
+    "from": "    isList = !plan.play.station;\n",
+    "to": ""
+  },
+  {
+    "name": "shuffle: set after the queue",
+    "file": "src/devices/qobuz.js",
+    "from": "  const applied = await applyShuffle(externalId, heos, shuffle);\n  await play();",
+    "to": "  await play();\n  const applied = await applyShuffle(externalId, heos, shuffle);"
+  },
+  {
+    "name": "shuffle: keep taken as a choice",
+    "file": "src/devices/qobuz.js",
+    "from": "const shuffleAsked = shuffle === 'on' || shuffle === 'off';",
+    "to": "const shuffleAsked = true;"
+  },
+  {
+    "name": "shuffle: any repeat text accepted",
+    "file": "src/heos/protocol.js",
+    "from": "(values.includes(value) ? value : null)",
+    "to": "(value ?? null)"
   }
 ]

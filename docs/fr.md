@@ -373,6 +373,23 @@ sait chercher (TIDAL et Deezer suivent la même forme que Qobuz) :
 **File de lecture** : _Remplacer et jouer maintenant_ (par défaut), _Jouer ensuite_ ou _Ajouter à
 la fin_. Une radio joue toujours tout de suite (HEOS ne met pas une radio en file).
 
+**Lecture aléatoire** : _Ne pas changer_ (par défaut), _Oui_ ou _Non_.
+
+- Elle s'applique à une playlist, un album ou les titres d'un artiste avec _Remplacer et jouer
+  maintenant_. Pour une radio, un titre seul, _Jouer ensuite_ et _Ajouter à la fin_, elle est
+  ignorée et le réglage de l'ampli ne change pas.
+- Avec _Oui_, le premier titre est aussi au hasard, choisi parmi les 100 premiers de la file. Le
+  tout début d'un autre titre peut s'entendre avant.
+- **L'ampli garde le réglage** : après un _Oui_, ce que vous lancez ensuite (depuis Gladys,
+  l'application HEOS…) reste en aléatoire jusqu'à un _Non_ dans une scène, ou jusqu'à ce que vous
+  le coupiez dans l'application HEOS.
+- La répétition reste comme elle est (réglée sur un seul titre, c'est donc lui qui se répète). Si l'ampli ne la donne pas ou refuse le réglage, la musique
+  part quand même et une ligne « shuffle » dans les logs dit pourquoi.
+- L'action renvoie ce qui s'est passé dans **Lecture aléatoire** : `on`, `off`, `failed` (échec)
+  ou `ignored` (ignorée).
+
+Construit d'après la documentation du protocole HEOS, pas encore essayé sur un vrai ampli.
+
 Majuscules, accents et ponctuation sont ignorés, et un nom partiel suffit (« jazz matin » trouve
 « Jazz du matin »). La zone configurée est allumée et basculée sur HEOS si besoin. L'action
 renvoie aux actions suivantes de la scène le **nom joué**, l'**artiste**, le **type** et la
@@ -455,7 +472,7 @@ exemple celui de Qobuz) ; elle est téléchargée par l'intégration, jamais par
 image de plus de 300 Ko, ou qui n'est ni PNG, ni JPEG, ni WebP, est écartée (cadre vide, une ligne
 « Artwork left out » dans les logs).
 
-**Limites** : pas de durée ni de position, ni d'aléatoire ou de répétition pour l'instant ; la
+**Limites** : pas de durée ni de position, ni de bouton aléatoire ou répétition pour l'instant ; la
 recherche ne couvre pas les serveurs de musique locaux.
 
 ## Coupures pub des radios

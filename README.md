@@ -316,7 +316,8 @@ TuneIn...) — see "Playback controls" below.
   (else sid 30), `browse/browse` reads the user's playlists and the artist pages,
   `browse/search` the catalog, `browse/add_to_queue` (container, or track with `mid`) or
   `browse/play_stream` (station) plays it; returns `played`, `artist`, `type` and the `method`
-  that found it — see `src/devices/qobuz.js` and "Qobuz" in the docs), **AVR: set up the receiver** (power, input,
+  that found it; `shuffle` keep/on/off goes through `player/get_play_mode` + `set_play_mode`, then a
+  random `player/play_queue`, `src/devices/play-mode.js` — see `src/devices/qobuz.js` and "Qobuz" in the docs), **AVR: set up the receiver** (power, input,
   sound mode and volume in one card, each optional — power on first with the wake-up pause,
   standby alone) and **AVR: read the receiver state** (outputs: power, volume, input code and
   name, sound mode, Quick Select, playing, title, artist — what the core's "Continue only if"
@@ -672,13 +673,13 @@ speaker" above, with an announcement volume and a return to the previous state),
 metadata, Setup-menu remote-control keys (cursor pad, Enter/Return/Info/Menu, relative Volume
 Up/Down), zone selection (main zone by default, or Zone 2/3 — one zone per integration, not
 several zones side by side), SSDP discovery, five dashboard widgets, six scene actions (Qobuz and any HEOS service:
-playlists, albums, latest album, artist, tracks and radios among them), two scene triggers, a
+playlists, albums, latest album, artist, tracks and radios among them, shuffled or not), two scene triggers, a
 Gladys music player (Gladys >=5.3.0: HEOS favorites and playlists and every signed-in HEOS
 service browsed and searched,
 play modes, queue, now playing with artwork), a per-device connection badge.
 Deliberately out of scope for now: controlling several zones at once (one device per zone),
 HEOS grouping, searching the local music servers, duration/position,
-shuffle/repeat, adding to HEOS favorites or a Qobuz library, volume-per-player, resuming what
+the repeat mode and a shuffle button in the Music box, adding to HEOS favorites or a Qobuz library, volume-per-player, resuming what
 HEOS played before an announcement,
 and an HTTP fallback control channel — see the design notes at the top of
 [`src/devices/avr.js`](./src/devices/avr.js) and

@@ -2837,6 +2837,43 @@
               }
             }
           ]
+        },
+        {
+          "key": "shuffle",
+          "type": "select",
+          "label": {
+            "en": "Shuffle",
+            "fr": "Lecture aléatoire"
+          },
+          "description": {
+            "en": "For a playlist, an album or an artist that replaces the queue. The receiver keeps this setting afterwards.",
+            "fr": "Pour une playlist, un album ou un artiste qui remplace la file. L'ampli garde ensuite ce réglage."
+          },
+          "required": false,
+          "default": "keep",
+          "options": [
+            {
+              "value": "keep",
+              "label": {
+                "en": "Do not change",
+                "fr": "Ne pas changer"
+              }
+            },
+            {
+              "value": "on",
+              "label": {
+                "en": "Yes",
+                "fr": "Oui"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "en": "No",
+                "fr": "Non"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
@@ -2870,6 +2907,14 @@
           "label": {
             "en": "How it was found",
             "fr": "Comment il a été trouvé"
+          }
+        },
+        {
+          "key": "shuffle",
+          "type": "string",
+          "label": {
+            "en": "Shuffle (on, off, failed, ignored)",
+            "fr": "Lecture aléatoire (on, off, failed, ignored)"
           }
         }
       ]
@@ -3090,6 +3135,43 @@
               }
             }
           ]
+        },
+        {
+          "key": "shuffle",
+          "type": "select",
+          "label": {
+            "en": "Shuffle",
+            "fr": "Lecture aléatoire"
+          },
+          "description": {
+            "en": "For a playlist, an album or an artist that replaces the queue. The receiver keeps this setting afterwards.",
+            "fr": "Pour une playlist, un album ou un artiste qui remplace la file. L'ampli garde ensuite ce réglage."
+          },
+          "required": false,
+          "default": "keep",
+          "options": [
+            {
+              "value": "keep",
+              "label": {
+                "en": "Do not change",
+                "fr": "Ne pas changer"
+              }
+            },
+            {
+              "value": "on",
+              "label": {
+                "en": "Yes",
+                "fr": "Oui"
+              }
+            },
+            {
+              "value": "off",
+              "label": {
+                "en": "No",
+                "fr": "Non"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
@@ -3131,6 +3213,14 @@
           "label": {
             "en": "Service played from",
             "fr": "Service utilisé"
+          }
+        },
+        {
+          "key": "shuffle",
+          "type": "string",
+          "label": {
+            "en": "Shuffle (on, off, failed, ignored)",
+            "fr": "Lecture aléatoire (on, off, failed, ignored)"
           }
         }
       ]

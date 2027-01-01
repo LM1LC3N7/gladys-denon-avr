@@ -16,6 +16,7 @@
 // -----------------------------------------------------------------------------
 
 import {
+  ADD_TO_QUEUE,
   aidOfMode,
   buildAddContainerToQueueCommand,
   buildAddTrackToQueueCommand,
@@ -53,6 +54,7 @@ import {
   withQobuzMyPlaylists,
 } from '../heos/qobuz.js';
 import { ensureZoneReadyForHeos, requireHeos } from './control.js';
+import { applyShuffle, startAtRandomTrack } from './play-mode.js';
 import { registerResetHook, timing } from './registry.js';
 import { DeadlineError, assertTimeLeft } from './deadline.js';
 
@@ -540,11 +542,14 @@ async function findByName(externalId, heos, sid, kind, name, artist) {
  * - `track`: by name, `artist` narrowing it down;
  * - `radio`: a station by name (TuneIn, iHeartRadio…).
  * `mode` `replace` (default), `next` or `append` (a station always plays now).
- * Resolves `{ played, artist, type, method, service }`; throws when nothing matches.
+ * `shuffle` `on` | `off` sets the shuffle of the player first (./play-mode.js),
+ * only when a list of tracks replaces the queue; anything else leaves it alone.
+ * Resolves `{ played, artist, type, method, service }`, plus `shuffle` (`on`,
+ * `off`, `failed` or `ignored`) when one was asked; throws when nothing matches.
  */
 export async function playFromService(
   externalId,
-  { service = 'qobuz', kind = 'playlist', name, artist = '', mode = 'replace' },
+  { service = 'qobuz', kind = 'playlist', name, artist = '', mode = 'replace', shuffle = 'keep' },
   zone,
 ) {
   const wanted = String(name ?? '').trim();
@@ -559,6 +564,8 @@ export async function playFromService(
   const heos = requireHeos(externalId, `play from ${label}`);
   let play;
   let result;
+  // Whether a list of tracks is queued (not a station, nor a track alone).
+  let isList = kind !== 'radio' && kind !== 'track';
   if (kind === 'latest_album') {
     const latest = await resolveLatestAlbum(externalId, heos, sid, wanted, { label });
     play = () => queueContainer(heos, sid, latest.album.cid, mode);
@@ -571,6 +578,7 @@ export async function playFromService(
   } else if (kind === 'artist') {
     const plan = await resolveArtist(externalId, heos, sid, wanted);
     play = () => playArtistPlan(heos, sid, plan, mode);
+    isList = !plan.play.station;
     result = { played: plan.name, artist: plan.name, type: 'artist', method: plan.method };
   } else if (kind === 'radio') {
     const { items } = await searchKind(externalId, heos, sid, 'station', wanted);
@@ -610,8 +618,17 @@ export async function playFromService(
   // scene action has no deadline: no-op there).
   assertTimeLeft(timing.musicActReserveMs, 'before playing');
   await ensureZoneReadyForHeos(externalId, zone);
+  const shuffleAsked = shuffle === 'on' || shuffle === 'off';
+  if (!shuffleAsked || !isList || aidOfMode(mode) !== ADD_TO_QUEUE.REPLACE_AND_PLAY) {
+    await play();
+    return { ...result, service: source.name, ...(shuffleAsked ? { shuffle: 'ignored' } : {}) };
+  }
+  const applied = await applyShuffle(externalId, heos, shuffle);
   await play();
-  return { ...result, service: source.name };
+  if (applied === 'on') {
+    await startAtRandomTrack(externalId, heos);
+  }
+  return { ...result, service: source.name, shuffle: applied };
 }
 
 /**

@@ -1,5 +1,24 @@
 # TODO
 
+## Shuffle (after 1.3.4, not tested on hardware)
+
+The CLI spec (1.10, 4.2.13/4.2.14) gives the commands, not how a receiver behaves. To try by Louis,
+with a playlist of 10 tracks or more:
+
+- [ ] "AVR: play from Qobuz", Shuffle "Yes", 3 times in a row: a different first track each time?
+      Is the start of another track heard before it (the jump is sent once the queue plays)?
+- [ ] Let 2 tracks end: does the order stay random after the jump (`play_queue`)?
+- [ ] Repeat "all" set in the HEOS app before: still on after the scene? Shuffle shown on?
+- [ ] Shuffle "No": the playlist starts at its first track, in order?
+- [ ] A Qobuz playlist above 100 tracks: is the queue already filled when it is read (random first
+      track among the first 100 at most, fewer if HEOS is still filling it)?
+
+Later: the native `music`/`shuffle` feature (the shuffle button of the Gladys Music box, and
+"Control a device" before "Play music"): needs Discovery > Update on an existing device, the state
+read at connection and followed by `event/shuffle_mode_changed`; then `repeat` the same way. The
+core's "Play music" action only carries the media and replace/next/append: a choice there is a
+request for Gladys itself.
+
 ## Open
 
 - Power on receivers without zones (forum topic 10722, post 35, Marantz PM7000N): confirmed

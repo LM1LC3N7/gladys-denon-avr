@@ -88,6 +88,8 @@ export function createSceneActionHandlers(
           name: fields.name,
           artist: fields.artist ?? '',
           mode: fields.mode || 'replace',
+          // Absent from a scene saved before the field existed: the shuffle is left alone.
+          shuffle: fields.shuffle || 'keep',
         },
         normalizeZone(getConfig().zone),
       );
@@ -106,6 +108,8 @@ export function createSceneActionHandlers(
           name: fields.name,
           artist: fields.artist ?? '',
           mode: fields.mode || 'replace',
+          // Absent from a scene saved before the field existed: the shuffle is left alone.
+          shuffle: fields.shuffle || 'keep',
         },
         normalizeZone(getConfig().zone),
       );

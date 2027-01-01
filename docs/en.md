@@ -341,6 +341,21 @@ follow the same shape as Qobuz):
 **Queue**: _Replace and play now_ (default), _Play next_ or _Add to the end_. A radio always
 plays at once (HEOS does not queue a radio).
 
+**Shuffle**: _Do not change_ (default), _Yes_ or _No_.
+
+- It applies to a playlist, an album or an artist's tracks with _Replace and play now_. For a
+  radio, a single track, _Play next_ and _Add to the end_, it is ignored and the receiver's
+  setting is left alone.
+- With _Yes_, the first track is random too, picked among the first 100 of the queue. The very
+  beginning of another track may be heard before it.
+- **The receiver keeps the setting**: after a _Yes_, what you play next (from Gladys, the HEOS app…)
+  stays shuffled until you choose _No_ in a scene or switch it off in the HEOS app.
+- The repeat mode is kept as it is (on "repeat one", the same track therefore keeps playing). If the receiver does not give it or refuses the setting, the
+  music starts anyway and a "shuffle" line in the logs says why.
+- The action returns what happened as **Shuffle**: `on`, `off`, `failed` or `ignored`.
+
+Built from the HEOS protocol documentation, not tried on a real receiver yet.
+
 Case, accents and punctuation are ignored, and part of the name is enough ("morning jazz" finds
 "Morning jazz 2024"). The configured zone is switched on and to HEOS when needed. The action
 hands the following actions of the scene the **name played**, the **artist**, the **type** and
@@ -395,7 +410,9 @@ With Gladys 5.3 or newer, the receiver is a real music player in the dashboard *
 - The receiver's **queue**, with the current track; a tap jumps to a track.
 
 Gladys' own scene action **Play music on a speaker** uses this catalog: the media is picked by
-browsing or searching.
+browsing or searching. Gladys offers no shuffle choice in that action: to start a playlist
+shuffled, use **AVR: play from Qobuz** (or **from a HEOS music service**) with the playlist's name
+and **Shuffle** on _Yes_.
 
 **Spotify**: in HEOS, Spotify is **Spotify Connect** only. Start it from the Spotify app (the
 receiver shows there as a speaker); Play/Pause/Next/Previous and the now playing then work from
@@ -413,7 +430,7 @@ music may still start after the message.
 the integration downloads it, never your browser. An image above 300 KB, or not a PNG, JPEG or WebP,
 is left out (empty frame, an "Artwork left out" line in the logs).
 
-**Limits**: no duration nor position, no shuffle nor repeat for now; the search does not cover the
+**Limits**: no duration nor position, no shuffle nor repeat button for now; the search does not cover the
 local music servers.
 
 ## Radio ad breaks

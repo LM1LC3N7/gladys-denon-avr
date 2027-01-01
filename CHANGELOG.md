@@ -10,6 +10,20 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Added
+
+- **Shuffle** in the scene actions "AVR: play from Qobuz" and "AVR: play from a HEOS music
+  service": _Do not change_ (default: the scenes you already have work as before), _Yes_ or _No_,
+  for a playlist, an album or an artist that replaces the queue. With _Yes_ the first track is
+  picked at random too. The receiver keeps the setting afterwards, and its repeat mode is left as
+  it was. If HEOS refuses the setting, the music starts anyway and the log says why. Built from
+  the HEOS protocol documentation, not tried on a real receiver yet.
+
+### Security
+
+- `ws` 8.23.4 in the lock (dependency of the integration SDK); `eslint`, `minimatch` and
+  `cross-spawn` updated (development only, not in the image).
+
 ## [1.3.4] - 2026-12-30
 
 ### Added

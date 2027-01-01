@@ -73,6 +73,9 @@ const DEFAULT_TIMING = Object.freeze({
   // ./qobuz.js). Browsing a music service goes through the service's cloud,
   // a few seconds on a good day: 15 s before giving up on one answer.
   heosRequestTimeoutMs: 15_000,
+  // One play mode or first-track request of a shuffled playlist (./play-mode.js):
+  // the music must not wait for it longer than this.
+  playModeTimeoutMs: 2_000,
   // How long the Qobuz source id and the user's playlists are reused before
   // HEOS is asked again (./qobuz.js): a scene must not browse the whole
   // library every time it runs.

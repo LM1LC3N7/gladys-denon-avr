@@ -85,6 +85,25 @@ export function buildPauseCommand(pid) {
   return buildSetPlayStateCommand(pid, HEOS_PLAY_STATE.PAUSE);
 }
 
+/** `heos://player/get_play_mode?pid=<pid>` — the message carries `repeat` and `shuffle`. */
+export function buildGetPlayModeCommand(pid) {
+  return `player/get_play_mode?pid=${pid}`;
+}
+
+/** `heos://player/set_play_mode?pid&repeat=on_all|on_one|off&shuffle=on|off`: always both. */
+export function buildSetPlayModeCommand(pid, { repeat, shuffle }) {
+  return `player/set_play_mode?pid=${pid}&repeat=${repeat}&shuffle=${shuffle}`;
+}
+
+/** `{ repeat, shuffle }` of a get_play_mode message, each null unless a value of the CLI spec. */
+export function parsePlayMode(message) {
+  const known = (value, values) => (values.includes(value) ? value : null);
+  return {
+    repeat: known(message?.repeat, ['on_all', 'on_one', 'off']),
+    shuffle: known(message?.shuffle, ['on', 'off']),
+  };
+}
+
 /** `heos://player/play_next?pid=<pid>`. */
 export function buildPlayNextCommand(pid) {
   return `player/play_next?pid=${pid}`;
